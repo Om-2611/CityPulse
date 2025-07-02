@@ -4,10 +4,8 @@ import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { getCityUpdates, GetCityUpdatesOutput } from '@/ai/flows/get-city-updates';
-import { Loader2 } from 'lucide-react';
+import { getCityUpdates, GetCityUpdatesOutput, GetCityUpdatesInput } from '@/ai/flows/get-city-updates';
+import { useToast } from "@/hooks/use-toast";
 
 const categoryColorMap: { [key: string]: "default" | "secondary" | "destructive" | "outline" } = {
     'Public Transport': 'default',
@@ -20,61 +18,80 @@ const categoryColorMap: { [key: string]: "default" | "secondary" | "destructive"
 type Update = GetCityUpdatesOutput['updates'][0];
 
 export function UpdatesFeed() {
-  const [location, setLocation] = useState('Bengaluru');
-  const [inputValue, setInputValue] = useState('Bengaluru');
+  const [displayLocation, setDisplayLocation] = useState<string | null>(null);
   const [updates, setUpdates] = useState<Update[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-
-  const fetchUpdates = async (city: string) => {
-    setIsLoading(true);
-    setUpdates([]);
-    try {
-      const aiResponse = await getCityUpdates({
-        location: city,
-        currentTime: new Date().toISOString(),
-      });
-      setUpdates(aiResponse.updates || []);
-    } catch (error) {
-      console.error("Failed to fetch updates:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const { toast } = useToast();
 
   useEffect(() => {
-    fetchUpdates(location);
-  }, [location]);
+    const fetchUpdates = async (params: GetCityUpdatesInput) => {
+      setIsLoading(true);
+      setUpdates([]);
+      try {
+        const aiResponse = await getCityUpdates(params);
+        setUpdates(aiResponse.updates || []);
+      } catch (error) {
+        console.error("Failed to fetch updates:", error);
+        toast({
+          title: "Error",
+          description: "Could not fetch news updates. Please try again later.",
+          variant: "destructive",
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-  const handleSearch = () => {
-    if (inputValue.trim()) {
-        setLocation(inputValue.trim());
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setDisplayLocation('your current location');
+          fetchUpdates({
+            coordinates: {
+              lat: position.coords.latitude,
+              lon: position.coords.longitude,
+            },
+            currentTime: new Date().toISOString(),
+          });
+        },
+        () => {
+          toast({
+            title: "Location Access Denied",
+            description: "Showing default updates for Bengaluru.",
+          });
+          setDisplayLocation('Bengaluru');
+          fetchUpdates({
+            location: 'Bengaluru',
+            currentTime: new Date().toISOString(),
+          });
+        }
+      );
+    } else {
+        toast({
+            title: "Geolocation Not Supported",
+            description: "Showing default updates for Bengaluru.",
+        });
+        setDisplayLocation('Bengaluru');
+        fetchUpdates({
+            location: 'Bengaluru',
+            currentTime: new Date().toISOString(),
+        });
     }
-  };
+  }, [toast]);
 
   return (
     <div className="container mx-auto p-4 md:p-6 lg:p-8">
       <div className="text-center mb-8">
         <h1 className="text-4xl font-bold font-headline">City Updates & News</h1>
-        <p className="mt-2 text-lg text-muted-foreground">Stay informed about the latest happenings in your city.</p>
-      </div>
-      
-      <div className="flex justify-center mb-8 gap-2 max-w-md mx-auto">
-        <Input 
-          type="text" 
-          value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
-          placeholder="Enter a city name..."
-          onKeyDown={(e) => { if (e.key === 'Enter') handleSearch() }}
-        />
-        <Button onClick={handleSearch} disabled={isLoading}>
-          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Search'}
-        </Button>
+        <p className="mt-2 text-lg text-muted-foreground">
+          {isLoading ? 'Fetching news...' : `Showing updates for ${displayLocation || 'your city'}.`}
+        </p>
       </div>
 
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {Array.from({ length: 3 }).map((_, index) => (
-                <Card key={index} className="flex flex-col">
+                <Card key={index} className="flex flex-col animate-pulse">
                     <div className="w-full bg-muted aspect-[16/10]"></div>
                     <CardHeader>
                         <div className="h-5 w-1/4 bg-muted rounded"></div>
@@ -113,7 +130,7 @@ export function UpdatesFeed() {
               </Card>
             ))
           ) : (
-            <p className="col-span-full text-center text-muted-foreground">No updates available for {location}. Please try another city.</p>
+            <p className="col-span-full text-center text-muted-foreground">No updates available for {displayLocation}. Please try again later.</p>
           )}
         </div>
       )}

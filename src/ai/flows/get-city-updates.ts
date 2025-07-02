@@ -22,8 +22,14 @@ const NewsUpdateSchema = z.object({
 });
 
 const GetCityUpdatesInputSchema = z.object({
-  location: z.string().describe('The city for which to generate updates.'),
-  currentTime: z.string().describe('The current ISO 8601 timestamp.'),
+    location: z.string().describe('The city for which to generate updates.').optional(),
+    coordinates: z.object({
+        lat: z.number(),
+        lon: z.number()
+    }).describe('The geographic coordinates to generate updates for.').optional(),
+    currentTime: z.string().describe('The current ISO 8601 timestamp.'),
+}).refine(data => data.location || data.coordinates, {
+    message: 'Either location or coordinates must be provided.',
 });
 
 const GetCityUpdatesPromptOutputSchema = z.object({
@@ -45,9 +51,15 @@ const getCityUpdatesPrompt = ai.definePrompt({
   name: 'getCityUpdatesPrompt',
   input: {schema: GetCityUpdatesInputSchema},
   output: {schema: GetCityUpdatesPromptOutputSchema},
-  prompt: `You are an AI news correspondent for CitySense, a smart city platform for {{{location}}}.
+  prompt: `You are an AI news correspondent for CitySense, a smart city platform.
 
-  Your task is to generate 4-5 recent, realistic, and relevant news updates for the city based on the current time: {{{currentTime}}}.
+  Your task is to generate 4-5 recent, realistic, and relevant news updates based on the current time: {{{currentTime}}}.
+
+  {{#if coordinates}}
+  The news should be for the city located at latitude {{{coordinates.lat}}} and longitude {{{coordinates.lon}}}.
+  {{else}}
+  The news should be for the city of {{{location}}}.
+  {{/if}}
 
   The news should cover various categories like Public Transport, Environment, Community Events, and Infrastructure.
   For each news update, provide a unique ID, a catchy title, a category, a short description, a realistic timestamp from the last few days, and a two-word hint for a thumbnail image.
