@@ -90,7 +90,7 @@ export function UpdatesFeed() {
 
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {Array.from({ length: 3 }).map((_, index) => (
+            {Array.from({ length: 6 }).map((_, index) => (
                 <Card key={index} className="flex flex-col animate-pulse">
                     <div className="w-full bg-muted aspect-[16/10]"></div>
                     <CardHeader>
