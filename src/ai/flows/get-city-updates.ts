@@ -18,11 +18,16 @@ const NewsUpdateSchema = z.object({
   description: z.string().describe('A brief summary of the news update.'),
   timestamp: z.string().describe('The ISO 8601 timestamp when the event occurred or was reported.'),
   dataAiHint: z.string().describe('Two keywords for generating a placeholder thumbnail image, e.g., "metro train" or "plastic ban".'),
+  imageUrl: z.string().describe('A data URI of a generated image for the news update.').optional(),
 });
 
 const GetCityUpdatesInputSchema = z.object({
   location: z.string().describe('The city for which to generate updates.'),
   currentTime: z.string().describe('The current ISO 8601 timestamp.'),
+});
+
+const GetCityUpdatesPromptOutputSchema = z.object({
+    updates: z.array(NewsUpdateSchema.omit({imageUrl: true})),
 });
 
 const GetCityUpdatesOutputSchema = z.object({
@@ -39,7 +44,7 @@ export async function getCityUpdates(input: GetCityUpdatesInput): Promise<GetCit
 const getCityUpdatesPrompt = ai.definePrompt({
   name: 'getCityUpdatesPrompt',
   input: {schema: GetCityUpdatesInputSchema},
-  output: {schema: GetCityUpdatesOutputSchema},
+  output: {schema: GetCityUpdatesPromptOutputSchema},
   prompt: `You are an AI news correspondent for CitySense, a smart city platform for {{{location}}}.
 
   Your task is to generate 4-5 recent, realistic, and relevant news updates for the city based on the current time: {{{currentTime}}}.
@@ -58,7 +63,36 @@ const getCityUpdatesFlow = ai.defineFlow(
     outputSchema: GetCityUpdatesOutputSchema,
   },
   async input => {
-    const {output} = await getCityUpdatesPrompt(input);
-    return output!;
+    const {output: promptOutput} = await getCityUpdatesPrompt(input);
+    if (!promptOutput?.updates) {
+        return { updates: [] };
+    }
+
+    const updatesWithImages = await Promise.all(
+        promptOutput.updates.map(async (update) => {
+            try {
+                const {media} = await ai.generate({
+                    model: 'googleai/gemini-2.0-flash-preview-image-generation',
+                    prompt: `Generate a realistic, news-style photograph for the following headline: "${update.title}". The image should be visually compelling and relevant to the topic of ${update.dataAiHint}. Do not include any text or logos in the image.`,
+                    config: {
+                        responseModalities: ['TEXT', 'IMAGE'],
+                    },
+                });
+                return {
+                    ...update,
+                    imageUrl: media?.url,
+                };
+            } catch (error)
+                {
+                console.error(`Failed to generate image for "${update.title}":`, error);
+                return {
+                    ...update,
+                    imageUrl: undefined,
+                };
+            }
+        })
+    );
+
+    return { updates: updatesWithImages };
   }
 );

@@ -29,11 +29,11 @@ export default async function UpdatesPage() {
           updates.map((update) => (
             <Card key={update.id} className="hover:shadow-lg transition-shadow overflow-hidden flex flex-col">
               <Image 
-                src={`https://placehold.co/400x250.png`} 
+                src={update.imageUrl || `https://placehold.co/400x250.png`} 
                 alt={update.title} 
                 width={400} 
                 height={250} 
-                className="w-full object-cover" 
+                className="w-full object-cover aspect-[16/10]" 
                 data-ai-hint={update.dataAiHint} 
               />
               <CardHeader>
