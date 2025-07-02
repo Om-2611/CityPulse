@@ -19,6 +19,10 @@ const NewsUpdateSchema = z.object({
   timestamp: z.string().describe('The ISO 8601 timestamp when the event occurred or was reported.'),
   dataAiHint: z.string().describe('Two keywords for generating a placeholder thumbnail image, e.g., "metro train" or "plastic ban".'),
   imageUrl: z.string().describe('A data URI of a generated image for the news update.').optional(),
+  coordinates: z.object({
+    lat: z.number().describe('The latitude of the event location.'),
+    lon: z.number().describe('The longitude of the event location.')
+  }).describe('The geographic coordinates of the event.'),
 });
 
 const GetCityUpdatesInputSchema = z.object({
@@ -56,13 +60,13 @@ const getCityUpdatesPrompt = ai.definePrompt({
   Your task is to generate 6-8 recent, realistic, and highly localized news updates based on the current time: {{{currentTime}}}.
 
   {{#if coordinates}}
-  The news should be for the specific neighborhood or district located at latitude {{{coordinates.lat}}} and longitude {{{coordinates.lon}}}. Be as specific as possible about the location in your news reports.
+  The news should be for the specific neighborhood or district located at latitude {{{coordinates.lat}}} and longitude {{{coordinates.lon}}}. Be as specific as possible about the location in your news reports. For each update, generate precise latitude and longitude coordinates for the event's location, very close to the user's provided coordinates.
   {{else}}
-  The news should be for various neighborhoods within the city of {{{location}}}.
+  The news should be for various neighborhoods within the city of {{{location}}}. For each update, generate precise latitude and longitude coordinates for the event's location within {{{location}}}.
   {{/if}}
 
   The news should cover various categories like Public Transport, Environment, Community Events, and Infrastructure.
-  For each news update, provide a unique ID, a catchy title, a category, a short description mentioning specific local landmarks or streets, a realistic timestamp from the last few days, and a two-word hint for a thumbnail image.
+  For each news update, provide a unique ID, a catchy title, a category, a short description mentioning specific local landmarks or streets, a realistic timestamp from the last few days, precise coordinates (latitude and longitude), and a two-word hint for a thumbnail image.
 
   Generate the output in the format specified.
   `,

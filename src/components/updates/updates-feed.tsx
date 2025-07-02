@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { summarizeEventReport, SummarizeEventReportOutput } from '@/ai/flows/summarize-event-report';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertCircle, CheckCircle, Lightbulb } from 'lucide-react';
+import MapComponent from '@/components/common/map';
 
 const categoryColorMap: { [key: string]: "default" | "secondary" | "destructive" | "outline" } = {
     'Public Transport': 'default',
@@ -76,8 +77,14 @@ function UpdateDetail({ update }: { update: Update }) {
           />
           <div>
             <h3 className="font-semibold text-lg mb-2">Location</h3>
-            <div className="aspect-video bg-muted rounded-lg flex items-center justify-center">
-              <Image src="https://placehold.co/600x400.png" alt="Map of event location" width={600} height={400} className="object-cover w-full h-full rounded-lg" data-ai-hint="city map" />
+            <div className="aspect-video bg-muted rounded-lg">
+              {update.coordinates ? (
+                <MapComponent center={{ lat: update.coordinates.lat, lng: update.coordinates.lon }} />
+              ) : (
+                <div className="flex items-center justify-center h-full text-muted-foreground">
+                  Map data not available.
+                </div>
+              )}
             </div>
           </div>
         </div>
