@@ -11,7 +11,7 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-export const NewsUpdateSchema = z.object({
+const NewsUpdateSchema = z.object({
   id: z.string().describe('A unique identifier for the news update.'),
   title: z.string().describe('The headline of the news update.'),
   category: z.enum(['Public Transport', 'Environment', 'Community Event', 'Infrastructure', 'Other']).describe('The category of the news update.'),
