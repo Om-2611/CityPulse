@@ -39,8 +39,8 @@ export default function Home() {
           </p>
           <div className="mt-6">
             <Button asChild size="lg" className="bg-accent hover:bg-accent/90">
-              <Link href="/dashboard">
-                View Live Dashboard <ArrowRight className="ml-2 h-5 w-5" />
+              <Link href="/updates">
+                View City Updates <ArrowRight className="ml-2 h-5 w-5" />
               </Link>
             </Button>
           </div>
