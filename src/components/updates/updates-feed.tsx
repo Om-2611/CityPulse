@@ -2,17 +2,18 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { getCityUpdates, GetCityUpdatesOutput } from '@/ai/flows/get-city-updates';
 import { getEventImage } from '@/ai/flows/get-event-image';
 import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
-import { ExternalLink, RefreshCw, Loader2, MapPin } from 'lucide-react';
+import { ExternalLink, RefreshCw, Loader2, MapPin, Search } from 'lucide-react';
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
 import { useLanguage } from '@/lib/i18n';
 import { formatDistanceToNow } from 'date-fns';
+import { Input } from '@/components/ui/input';
 
 type Update = GetCityUpdatesOutput['updates'][0] & { imageUrl?: string; sourceHostname?: string };
 
@@ -66,10 +67,12 @@ export function UpdatesFeed() {
     const [statusMessage, setStatusMessage] = useState('Initializing...');
     const [api, setApi] = useState<CarouselApi>();
     const [current, setCurrent] = useState(0);
+    const [localSearch, setLocalSearch] = useState('');
 
     const { toast } = useToast();
     const { t, languageName } = useLanguage();
     const searchParams = useSearchParams();
+    const router = useRouter();
 
     const fetchUpdates = useCallback(async (params: { location?: string, coordinates?: { lat: number, lon: number } }) => {
         setIsLoading(true);
@@ -140,12 +143,21 @@ export function UpdatesFeed() {
         }
     }, [searchParams, fetchUpdates, handleLocationError, t, toast]);
 
+    const handleSearchSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        const query = localSearch.trim();
+        if (query) {
+            router.push(`/updates?q=${encodeURIComponent(query)}`);
+        }
+    };
 
     useEffect(() => {
         const queryFromUrl = searchParams.get('q');
         if (queryFromUrl) {
+            setLocalSearch(queryFromUrl);
             fetchUpdates({ location: queryFromUrl });
         } else {
+            setLocalSearch('');
             setStatusMessage(t('requestingLocation'));
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
@@ -190,34 +202,47 @@ export function UpdatesFeed() {
     const showStatus = isLoading && updates.length === 0;
 
     return (
-        <div className="h-[calc(100vh-4rem)] bg-background text-foreground flex flex-col p-4 relative">
-             <div className="absolute top-6 right-6 z-30">
-                <Button type="button" variant="outline" size="icon" onClick={manualRefresh} aria-label="Refresh Feed">
-                    <RefreshCw className="h-5 w-5"/>
-                </Button>
+        <div className="h-[calc(100vh-4rem)] bg-background text-foreground flex flex-col">
+            <div className="p-4 border-b">
+                <form onSubmit={handleSearchSubmit} className="max-w-2xl mx-auto relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                    <Input
+                        placeholder={t("searchPlaceholder")}
+                        className="pl-10"
+                        value={localSearch}
+                        onChange={(e) => setLocalSearch(e.target.value)}
+                    />
+                </form>
             </div>
-            {showStatus ? (
-                 <div className="flex flex-col items-center justify-center flex-1">
-                    <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
-                    <p className="text-lg font-semibold">{statusMessage}</p>
-                 </div>
-            ) : updates.length > 0 ? (
-                <Carousel setApi={setApi} className="w-full h-full" orientation="vertical">
-                    <CarouselContent className="-mt-0 h-full">
-                        {updates.map((update, index) => (
-                            <CarouselItem key={update.id} className="pt-0 basis-full">
-                                <UpdateSlide update={update} isActive={index === current} />
-                            </CarouselItem>
-                        ))}
-                    </CarouselContent>
-                </Carousel>
-            ) : (
-                <div className="flex flex-col items-center justify-center flex-1 text-center">
-                    <MapPin className="h-12 w-12 text-muted-foreground mb-4" />
-                    <p className="text-lg font-semibold">{t('noUpdatesFound')}</p>
-                    <p className="text-sm text-muted-foreground">{statusMessage}</p>
+            <div className="flex-1 p-4 relative">
+                <div className="absolute top-6 right-6 z-30">
+                    <Button type="button" variant="outline" size="icon" onClick={manualRefresh} aria-label="Refresh Feed">
+                        <RefreshCw className="h-5 w-5"/>
+                    </Button>
                 </div>
-            )}
+                {showStatus ? (
+                    <div className="flex flex-col items-center justify-center h-full">
+                        <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
+                        <p className="text-lg font-semibold">{statusMessage}</p>
+                    </div>
+                ) : updates.length > 0 ? (
+                    <Carousel setApi={setApi} className="w-full h-full" orientation="vertical">
+                        <CarouselContent className="-mt-0 h-full">
+                            {updates.map((update, index) => (
+                                <CarouselItem key={update.id} className="pt-0 basis-full">
+                                    <UpdateSlide update={update} isActive={index === current} />
+                                </CarouselItem>
+                            ))}
+                        </CarouselContent>
+                    </Carousel>
+                ) : (
+                    <div className="flex flex-col items-center justify-center h-full text-center">
+                        <MapPin className="h-12 w-12 text-muted-foreground mb-4" />
+                        <p className="text-lg font-semibold">{t('noUpdatesFound')}</p>
+                        <p className="text-sm text-muted-foreground">{statusMessage}</p>
+                    </div>
+                )}
+            </div>
         </div>
     );
 }
