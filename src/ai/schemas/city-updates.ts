@@ -12,7 +12,7 @@ export const NewsUpdateSchema = z.object({
     lat: z.number().describe('The latitude of the event location.'),
     lon: z.number().describe('The longitude of the event location.')
   }).describe('The geographic coordinates of the event.'),
-  sourceUrl: z.string().url().describe('A realistic but simulated URL of the news source (e.g., https://timesofindia.indiatimes.com/...).'),
+  sourceUrl: z.string().describe('A realistic but simulated URL of the news source (e.g., https://timesofindia.indiatimes.com/...).'),
 });
 
 export const GetCityUpdatesInputSchema = z.object({
