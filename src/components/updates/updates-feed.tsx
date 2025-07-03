@@ -194,6 +194,11 @@ export function UpdatesFeed({ searchQueryParam }: UpdatesFeedProps) {
         }
     }, [t, toast, languageName]);
 
+    const handleLocationError = useCallback(() => {
+        toast({ title: t('locationAccessDenied'), description: t('showingDefault') });
+        fetchUpdates({ location: 'Bengaluru', currentTime: new Date().toISOString() });
+    }, [toast, t, fetchUpdates]);
+
     useEffect(() => {
         if (searchQueryParam) {
             setSearchQuery(searchQueryParam);
@@ -208,19 +213,13 @@ export function UpdatesFeed({ searchQueryParam }: UpdatesFeedProps) {
                             currentTime: new Date().toISOString(),
                         });
                     },
-                    () => {
-                        toast({ title: t('locationAccessDenied'), description: t('locationAccessDeniedDesc') });
-                        setStatusMessage(t('locationAccessDeniedDesc'));
-                        setIsLoading(false);
-                    }
+                    handleLocationError
                 );
             } else {
-                toast({ title: t('geolocationNotSupported'), description: t('geolocationNotSupportedDesc') });
-                setStatusMessage(t('geolocationNotSupportedDesc'));
-                setIsLoading(false);
+                handleLocationError();
             }
         }
-    }, [searchQueryParam, fetchUpdates, t, toast]);
+    }, [searchQueryParam, fetchUpdates, t, handleLocationError]);
 
     const handleSearch = (e: FormEvent) => {
         e.preventDefault();
