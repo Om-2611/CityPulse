@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -8,11 +7,12 @@ import { getCityUpdates, GetCityUpdatesOutput } from '@/ai/flows/get-city-update
 import { getEventImage } from '@/ai/flows/get-event-image';
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from '@/components/ui/skeleton';
-import { MapPin, Loader2, ExternalLink, RefreshCw } from 'lucide-react';
+import { MapPin, Loader2, ExternalLink, RefreshCw, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/lib/i18n';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { formatDistanceToNow } from 'date-fns';
+import { Input } from '@/components/ui/input';
 
 type Update = GetCityUpdatesOutput['updates'][0] & { imageUrl?: string; sourceHostname?: string };
 
@@ -72,14 +72,14 @@ export function UpdatesFeed() {
     const [updates, setUpdates] = useState<Update[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [statusMessage, setStatusMessage] = useState('Initializing...');
+    const [searchQuery, setSearchQuery] = useState('');
     const { toast } = useToast();
     const { t, languageName } = useLanguage();
 
-    const fetchUpdates = useCallback(async (params: { location?: string, coordinates?: { lat: number, lon: number } }, isManualRefresh = false) => {
-        if (!isManualRefresh) {
-            setIsLoading(true);
-            setUpdates([]);
-        }
+    const fetchUpdates = useCallback(async (params: { location?: string, coordinates?: { lat: number, lon: number } }) => {
+        setIsLoading(true);
+        setUpdates([]);
+        
         const status = params.location ? `${t('fetchingUpdatesFor')} ${params.location}...` : t('fetchingUpdatesFor');
         setStatusMessage(status);
         try {
@@ -124,6 +124,20 @@ export function UpdatesFeed() {
         }
     }, [t, toast, languageName]);
 
+    const handleSearchSubmit = useCallback((e: React.FormEvent) => {
+        e.preventDefault();
+        const trimmedQuery = searchQuery.trim();
+        if (trimmedQuery) {
+            fetchUpdates({ location: trimmedQuery });
+        } else {
+            toast({
+                title: t('invalidSearch'),
+                description: t('invalidSearchDesc'),
+                variant: 'destructive'
+            });
+        }
+    }, [searchQuery, fetchUpdates, t, toast]);
+
     const handleLocationError = useCallback(() => {
         toast({ title: t('locationAccessDenied'), description: t('showingDefault') });
         fetchUpdates({ location: 'Bengaluru' });
@@ -137,11 +151,11 @@ export function UpdatesFeed() {
                 (position) => {
                     fetchUpdates({
                         coordinates: { lat: position.coords.latitude, lon: position.coords.longitude },
-                    }, true);
+                    });
                 },
                 () => {
                     toast({ title: t('locationAccessDenied'), description: t('showingDefault') });
-                    fetchUpdates({ location: 'Bengaluru' }, true);
+                    fetchUpdates({ location: 'Bengaluru' });
                 }
             );
         } else {
@@ -174,51 +188,67 @@ export function UpdatesFeed() {
     const showStatus = isLoading || updates.length === 0;
 
     return (
-        <div className="relative flex flex-col h-[calc(100vh-4rem)] bg-black p-2 md:p-4">
-            {showStatus ? (
-                <div className="flex flex-col items-center justify-center h-full text-center text-white">
-                    {isLoading ? (
-                        <>
-                            <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
-                            <p className="text-lg font-semibold text-muted-foreground">{statusMessage}</p>
-                        </>
-                    ) : (
-                        <>
-                            <MapPin className="h-12 w-12 text-primary mb-4" />
-                            <p className="text-lg font-semibold text-muted-foreground">{statusMessage}</p>
-                            <Button onClick={manualRefresh} className="mt-4">
-                                <RefreshCw className="mr-2 h-4 w-4" />
-                                Try Again
-                            </Button>
-                        </>
-                    )}
-                </div>
-            ) : (
-                <Carousel 
-                    opts={{
-                        align: "start",
-                        loop: true,
-                    }}
-                    orientation="vertical"
-                    className="w-full h-full"
-                >
-                    <CarouselContent className="h-full -mt-0">
-                        {updates.map((update) => (
-                            <CarouselItem key={update.id} className="pt-0 p-2 md:p-4">
-                                <UpdateSlide update={update} />
-                            </CarouselItem>
-                        ))}
-                    </CarouselContent>
-                    <div className="absolute bottom-6 right-6 md:bottom-10 md:right-10 z-30 flex flex-col gap-2">
-                        <CarouselPrevious className="static translate-y-0 -rotate-90" />
-                        <CarouselNext className="static translate-y-0 -rotate-90" />
-                    </div>
-                     <Button variant="outline" size="icon" onClick={manualRefresh} className="absolute top-6 right-6 z-30 bg-black/30 backdrop-blur-sm text-white border-white/50 hover:bg-white/20">
-                        <RefreshCw className="h-5 w-5"/>
-                        <span className="sr-only">Refresh Feed</span>
+        <div className="flex flex-col h-[calc(100vh-4rem)] bg-black">
+            <div className="p-4 bg-black/70 border-b border-white/10 shadow-lg z-10">
+                <form onSubmit={handleSearchSubmit} className="flex gap-2 max-w-lg mx-auto">
+                    <Input
+                        placeholder={t('searchCityPlaceholder')}
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="bg-white/10 border-white/20 text-white placeholder:text-white/60 focus:bg-white/20 focus:ring-primary"
+                    />
+                    <Button type="submit" variant="outline" size="icon" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
+                        <Search className="h-5 w-5" />
+                        <span className="sr-only">{t('search')}</span>
                     </Button>
-                </Carousel>
-            )}
+                </form>
+            </div>
+            <div className="flex-1 relative p-2 md:p-4 overflow-hidden">
+                {showStatus ? (
+                    <div className="flex flex-col items-center justify-center h-full text-center text-white">
+                        {isLoading ? (
+                            <>
+                                <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
+                                <p className="text-lg font-semibold text-muted-foreground">{statusMessage}</p>
+                            </>
+                        ) : (
+                            <>
+                                <MapPin className="h-12 w-12 text-primary mb-4" />
+                                <p className="text-lg font-semibold text-muted-foreground">{statusMessage}</p>
+                                <Button onClick={manualRefresh} className="mt-4">
+                                    <RefreshCw className="mr-2 h-4 w-4" />
+                                    Try Again
+                                </Button>
+                            </>
+                        )}
+                    </div>
+                ) : (
+                    <Carousel 
+                        opts={{
+                            align: "start",
+                            loop: true,
+                        }}
+                        orientation="vertical"
+                        className="w-full h-full"
+                    >
+                        <CarouselContent className="h-full -mt-0">
+                            {updates.map((update) => (
+                                <CarouselItem key={update.id} className="pt-0 p-2 md:p-4">
+                                    <UpdateSlide update={update} />
+                                </CarouselItem>
+                            ))}
+                        </CarouselContent>
+                        <div className="absolute bottom-6 right-6 md:bottom-10 md:right-10 z-30 flex flex-col gap-2">
+                            <CarouselPrevious className="static translate-y-0 -rotate-90" />
+                            <CarouselNext className="static translate-y-0 -rotate-90" />
+                        </div>
+                        <Button variant="outline" size="icon" onClick={manualRefresh} className="absolute top-6 right-6 z-30 bg-black/30 backdrop-blur-sm text-white border-white/50 hover:bg-white/20">
+                            <RefreshCw className="h-5 w-5"/>
+                            <span className="sr-only">Refresh Feed</span>
+                        </Button>
+                    </Carousel>
+                )}
+            </div>
         </div>
     );
 }
