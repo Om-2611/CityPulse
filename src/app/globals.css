@@ -82,4 +82,22 @@
   body {
     @apply bg-background text-foreground;
   }
+  .text-shadow-lg {
+    text-shadow: 0 2px 10px hsla(0,0%,0%,0.5);
+  }
+}
+
+.embla {
+  overflow: hidden;
+  height: 100%;
+}
+.embla__container {
+  display: flex;
+  height: 100%;
+  flex-direction: column; /* Vertical carousel */
+}
+.embla__slide {
+  flex: 0 0 100%;
+  min-height: 0;
+  position: relative;
 }
