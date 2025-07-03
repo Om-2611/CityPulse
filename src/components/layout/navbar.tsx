@@ -26,9 +26,10 @@ export function Navbar() {
   const { t, setLanguage, language } = useLanguage();
 
   const navLinks = [
-    { href: "/dashboard", label: t("dashboard") },
     { href: "/updates", label: t("updates") },
     { href: "/report", label: t("reportIssue") },
+    { href: "/summary", label: t("summary") },
+    { href: "/visuals", label: t("visuals") },
   ];
 
   const languageMap: {[key: string]: string} = Object.fromEntries(
