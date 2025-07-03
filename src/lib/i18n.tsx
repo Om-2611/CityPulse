@@ -135,6 +135,8 @@ const enTranslations: Translations = {
     refreshingFeedTitle: 'Refreshing Feed...',
     refreshingFeedDesc: 'Fetching the latest updates for you.',
     techStackList: ["Next.js", "React", "Tailwind CSS", "Firebase", "Firestore", "Gemini AI", "Google Maps API"],
+    toggleMenu: 'Toggle Menu',
+    toggleTheme: 'Toggle theme',
     status: {
         pending: 'Pending',
         approved: 'Approved',
@@ -241,6 +243,8 @@ const translations: { [key: string]: Translations } = {
     refreshingFeedTitle: 'फ़ीड रिफ़्रेश हो रहा है...',
     refreshingFeedDesc: 'आपके लिए नवीनतम अपडेट लाए जा रहे हैं।',
     techStackList: ["Next.js", "React", "Tailwind CSS", "Firebase", "Firestore", "Gemini AI", "Google Maps API"],
+    toggleMenu: 'मेनू टॉगल करें',
+    toggleTheme: 'थीम टॉगल करें',
     status: {
         pending: 'लंबित',
         approved: 'स्वीकृत',
@@ -337,6 +341,7 @@ const translations: { [key: string]: Translations } = {
     approve: 'ఆమోదించండి',
     flagForReview: 'సమీక్ష కోసం ఫ్లాగ్ చేయండి',
     remove: 'తొలగించండి',
+
     language: "భాష",
     english: "ఆంగ్లము",
     hindi: "హిందీ",
@@ -344,6 +349,8 @@ const translations: { [key: string]: Translations } = {
     refreshingFeedTitle: 'ఫీడ్‌ను రిఫ్రెష్ చేస్తోంది...',
     refreshingFeedDesc: 'మీ కోసం తాజా అప్‌డేట్‌లను పొందుతోంది.',
     techStackList: ["Next.js", "React", "Tailwind CSS", "Firebase", "Firestore", "Gemini AI", "Google Maps API"],
+    toggleMenu: 'మెనూను టోగుల్ చేయండి',
+    toggleTheme: 'థీమ్‌ను టోగుల్ చేయండి',
     status: {
         pending: 'పెండింగ్‌లో ఉంది',
         approved: 'ఆమోదించబడింది',

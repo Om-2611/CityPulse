@@ -5,9 +5,11 @@ import { Moon, Sun } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLanguage } from "@/lib/i18n";
 
 export function ThemeToggle() {
   const [theme, setTheme] = React.useState<"light" | "dark" | null>(null);
+  const { t } = useLanguage();
 
   React.useEffect(() => {
     const storedTheme = localStorage.getItem("theme");
@@ -40,7 +42,7 @@ export function ThemeToggle() {
       ) : (
         <Moon className="h-[1.2rem] w-[1.2rem]" />
       )}
-      <span className="sr-only">Toggle theme</span>
+      <span className="sr-only">{t('toggleTheme')}</span>
     </Button>
   );
 }

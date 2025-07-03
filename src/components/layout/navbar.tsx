@@ -95,7 +95,7 @@ export function Navbar() {
                 onClick={() => setIsOpen(!isOpen)}
             >
                 {isOpen ? <X /> : <Menu />}
-                <span className="sr-only">Toggle Menu</span>
+                <span className="sr-only">{t("toggleMenu")}</span>
             </Button>
         </div>
       </div>
