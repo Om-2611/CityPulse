@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Cpu, Menu, X, Search, ChevronDown } from "lucide-react";
+import { Cpu, Menu, X, Search, ChevronDown, User } from "lucide-react";
 import React, { useState } from "react";
 
 import { cn } from "@/lib/utils";
@@ -29,7 +29,6 @@ export function Navbar() {
     { href: "/dashboard", label: t("dashboard") },
     { href: "/updates", label: t("updates") },
     { href: "/report", label: t("reportIssue") },
-    { href: "/profile", label: t("profile") },
   ];
 
   const languageMap: {[key: string]: string} = {
@@ -102,6 +101,14 @@ export function Navbar() {
                 <DropdownMenuItem onClick={() => setLanguage('te')}>{t('telugu')}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+
+            <Button asChild variant="ghost" size="icon" aria-label={t('profile')}>
+              <Link href="/profile">
+                <User className="h-5 w-5" />
+                <span className="sr-only">{t('profile')}</span>
+              </Link>
+            </Button>
+
             <Button variant="outline" size="sm">{t("signIn")}</Button>
             <ThemeToggle />
             <Button
@@ -124,7 +131,7 @@ export function Navbar() {
                 href={link.href}
                 className={cn(
                   "block w-full rounded-md px-3 py-2 text-left text-base font-medium",
-                  pathname === link.href
+                  (pathname === "/" && link.href === "/") || (link.href !== "/" && pathname.startsWith(link.href))
                     ? "bg-accent text-accent-foreground"
                     : "text-foreground/60 hover:bg-accent/50"
                 )}
