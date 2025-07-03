@@ -1,33 +1,38 @@
+
+'use client';
+
 import { ArrowRight, Bus, Building2, Siren, CalendarHeart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from "next/link";
-
-const features = [
-  {
-    icon: <Bus className="h-8 w-8 text-primary" />,
-    title: "Urban Mobility",
-    description: "Real-time updates on traffic, public transport, and road closures.",
-  },
-  {
-    icon: <Building2 className="h-8 w-8 text-primary" />,
-    title: "Civic Engagement",
-    description: "Stay informed about local issues like waterlogging and power outages.",
-  },
-  {
-    icon: <Siren className="h-8 w-8 text-primary" />,
-    title: "Public Safety",
-    description: "Receive timely alerts about public events, protests, or other situations.",
-  },
-  {
-    icon: <CalendarHeart className="h-8 w-8 text-primary" />,
-    title: "Community Awareness",
-    description: "Discover local community events, festivals, and gatherings.",
-  },
-];
-
+import { useLanguage } from "@/lib/i18n";
 
 export default function Dashboard() {
+  const { t } = useLanguage();
+
+  const features = [
+    {
+      icon: <Bus className="h-8 w-8 text-primary" />,
+      title: t("urbanMobility"),
+      description: t("urbanMobilityDesc"),
+    },
+    {
+      icon: <Building2 className="h-8 w-8 text-primary" />,
+      title: t("civicEngagement"),
+      description: t("civicEngagementDesc"),
+    },
+    {
+      icon: <Siren className="h-8 w-8 text-primary" />,
+      title: t("publicSafety"),
+      description: t("publicSafetyDesc"),
+    },
+    {
+      icon: <CalendarHeart className="h-8 w-8 text-primary" />,
+      title: t("communityAwareness"),
+      description: t("communityAwarenessDesc"),
+    },
+  ];
+
   return (
     <div className="flex items-center justify-center min-h-[calc(100vh-4rem)] bg-gradient-to-b from-background to-muted/50 p-4">
       <div className="container mx-auto text-center space-y-12">
@@ -40,15 +45,15 @@ export default function Dashboard() {
               textShadow: '0px 2px 4px hsla(var(--foreground) / 0.1), 0px 8px 16px hsla(var(--foreground) / 0.1)',
             }}
           >
-            Welcome to CitySense
+            {t("welcomeToCitySense")}
           </h1>
           <p className="mt-4 text-md md:text-lg text-muted-foreground max-w-2xl mx-auto">
-            The living pulse of your city. We leverage advanced AI to provide real-time insights, helping you stay informed and make smarter decisions every day.
+            {t("welcomeSubtitle")}
           </p>
           <div className="mt-6 flex justify-center">
             <Button asChild size="lg" className="text-base py-6 px-7 shadow-lg hover:shadow-xl transition-shadow duration-300">
               <Link href="/updates">
-                Explore Live Updates
+                {t("exploreLiveUpdates")}
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Link>
             </Button>
@@ -57,7 +62,7 @@ export default function Dashboard() {
 
         {/* Features Section */}
         <div>
-          <h2 className="text-3xl font-bold font-headline mb-8">Key Applications</h2>
+          <h2 className="text-3xl font-bold font-headline mb-8">{t("keyApplications")}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {features.map((feature, index) => (
               <Card key={index} className="text-center shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-transform duration-300 bg-card/80 backdrop-blur-sm">

@@ -1,8 +1,13 @@
+
+'use client';
+
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 
 export default function ProfilePage() {
+  const { t } = useLanguage();
   return (
     <div className="container mx-auto p-4 md:p-6 lg:p-8">
       <div className="max-w-xl mx-auto">
@@ -17,9 +22,9 @@ export default function ProfilePage() {
           </CardHeader>
           <CardContent className="text-center">
             <p className="text-muted-foreground mb-6">
-              CitySense user since 2024. Active reporter for the Koramangala area.
+              {t("userSince")}
             </p>
-            <Button>Edit Profile</Button>
+            <Button>{t("editProfile")}</Button>
           </CardContent>
         </Card>
       </div>

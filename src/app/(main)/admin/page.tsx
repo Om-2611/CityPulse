@@ -1,3 +1,6 @@
+
+'use client';
+
 import {
     Table,
     TableBody,
@@ -18,6 +21,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { MoreHorizontal, View } from "lucide-react"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
+import { useLanguage } from "@/lib/i18n";
 
 // Mock data, in a real app this would come from Firestore 'user_reports' collection
 const mockReports = [
@@ -70,23 +74,24 @@ const statusVariantMap: { [key: string]: "default" | "secondary" | "destructive"
 };
 
 export default function AdminPage() {
+    const { t } = useLanguage();
     return (
         <div className="container mx-auto p-4 md:p-6 lg:p-8">
             <Card className="shadow-lg">
                 <CardHeader>
-                    <CardTitle className="font-headline">Admin Moderator Panel</CardTitle>
-                    <CardDescription>Review and manage user-submitted reports.</CardDescription>
+                    <CardTitle className="font-headline">{t('adminTitle')}</CardTitle>
+                    <CardDescription>{t('adminDesc')}</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Reporter ID</TableHead>
-                                <TableHead>Summary</TableHead>
-                                <TableHead>Category</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead className="text-center">Media</TableHead>
-                                <TableHead className="text-right">Actions</TableHead>
+                                <TableHead>{t('reporterId')}</TableHead>
+                                <TableHead>{t('summary')}</TableHead>
+                                <TableHead>{t('category')}</TableHead>
+                                <TableHead>{t('status')}</TableHead>
+                                <TableHead className="text-center">{t('media')}</TableHead>
+                                <TableHead className="text-right">{t('actions')}</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -110,11 +115,11 @@ export default function AdminPage() {
                                                 </Button>
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
-                                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                                <DropdownMenuLabel>{t('actions')}</DropdownMenuLabel>
                                                 <DropdownMenuSeparator />
-                                                <DropdownMenuItem>Approve</DropdownMenuItem>
-                                                <DropdownMenuItem>Flag for Review</DropdownMenuItem>
-                                                <DropdownMenuItem className="text-destructive focus:text-destructive-foreground focus:bg-destructive">Remove</DropdownMenuItem>
+                                                <DropdownMenuItem>{t('approve')}</DropdownMenuItem>
+                                                <DropdownMenuItem>{t('flagForReview')}</DropdownMenuItem>
+                                                <DropdownMenuItem className="text-destructive focus:text-destructive-foreground focus:bg-destructive">{t('remove')}</DropdownMenuItem>
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>

@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -9,17 +10,31 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-
-const navLinks = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/updates", label: "Updates" },
-  { href: "/report", label: "Report Issue" },
-  { href: "/profile", label: "Profile" },
-];
+import { useLanguage } from "@/lib/i18n";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export function Navbar() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const { t, setLanguage, language } = useLanguage();
+
+  const navLinks = [
+    { href: "/dashboard", label: t("dashboard") },
+    { href: "/updates", label: t("updates") },
+    { href: "/report", label: t("reportIssue") },
+    { href: "/profile", label: t("profile") },
+  ];
+
+  const languageMap = {
+    en: "EN",
+    hi: "HI",
+    te: "TE",
+  };
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-card">
@@ -29,7 +44,7 @@ export function Navbar() {
           <div className="mr-6 flex items-center">
             <Link href="/" className="flex items-center space-x-2">
               <Cpu className="h-6 w-6 text-primary" />
-              <span className="font-bold text-lg">CitySense</span>
+              <span className="font-bold text-lg">{t("citySense")}</span>
             </Link>
           </div>
           <nav className="hidden items-center space-x-6 text-sm font-medium md:flex">
@@ -55,18 +70,27 @@ export function Navbar() {
           <div className="relative w-full max-w-lg">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <Input 
-              placeholder="Search area, event, or keyword..."
+              placeholder={t("searchPlaceholder")}
               className="pl-10 bg-secondary focus:bg-background"
             />
           </div>
         </div>
 
         {/* Right Section */}
-        <div className="flex flex-1 items-center justify-end space-x-4">
-            <Button variant="ghost" size="sm">
-                EN <ChevronDown className="h-4 w-4 ml-1" />
-            </Button>
-            <Button variant="outline" size="sm">Sign In</Button>
+        <div className="flex flex-1 items-center justify-end space-x-2">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm">
+                    {languageMap[language]} <ChevronDown className="h-4 w-4 ml-1" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem onClick={() => setLanguage('en')}>{t('english')}</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setLanguage('hi')}>{t('hindi')}</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setLanguage('te')}>{t('telugu')}</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button variant="outline" size="sm">{t("signIn")}</Button>
             <ThemeToggle />
             <Button
                 variant="ghost"
@@ -101,7 +125,7 @@ export function Navbar() {
               <div className="relative w-full">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input 
-                  placeholder="Search..."
+                  placeholder={t("searchPlaceholder")}
                   className="pl-10 bg-secondary focus:bg-background"
                 />
               </div>

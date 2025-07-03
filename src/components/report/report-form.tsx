@@ -1,9 +1,12 @@
+
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { ArrowRight, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { useLanguage } from "@/lib/i18n";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -26,7 +29,6 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { useState } from "react";
 
 const formSchema = z.object({
   description: z.string().min(10, {
@@ -35,13 +37,14 @@ const formSchema = z.object({
   eventType: z.enum(["traffic", "civic-issue", "public-event", "other"], {
     required_error: "You need to select an event type.",
   }),
-  media: z.any().optional(), // File upload handling is complex, keeping it simple
+  media: z.any().optional(),
   location: z.string().min(3, "Please provide a location"),
 });
 
 export function ReportForm() {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { t } = useLanguage();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -53,16 +56,13 @@ export function ReportForm() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
-    // In a real app, this would be a server action to save to Firestore
-    // and trigger AI processing.
     console.log(values);
     
-    // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 2000));
 
     toast({
-      title: "Report Submitted!",
-      description: "Thank you for helping improve Bengaluru. Your report is being processed.",
+      title: t("reportSubmitted"),
+      description: t("reportSubmittedDesc"),
     });
     form.reset();
     setIsSubmitting(false);
@@ -71,8 +71,8 @@ export function ReportForm() {
   return (
     <Card className="max-w-2xl mx-auto shadow-lg">
         <CardHeader>
-            <CardTitle className="font-headline">Report an Issue</CardTitle>
-            <CardDescription>Fill out the form below to report an event or issue in the city.</CardDescription>
+            <CardTitle className="font-headline">{t("reportAnIssue")}</CardTitle>
+            <CardDescription>{t("reportAnIssueDesc")}</CardDescription>
         </CardHeader>
         <CardContent>
             <Form {...form}>
@@ -82,10 +82,10 @@ export function ReportForm() {
                 name="description"
                 render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Description</FormLabel>
+                    <FormLabel>{t("description")}</FormLabel>
                     <FormControl>
                         <Textarea
-                        placeholder="Provide a detailed description of the event or issue..."
+                        placeholder={t("descriptionPlaceholder")}
                         {...field}
                         rows={5}
                         />
@@ -99,18 +99,18 @@ export function ReportForm() {
                 name="eventType"
                 render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Event Type</FormLabel>
+                    <FormLabel>{t("eventType")}</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
                         <SelectTrigger>
-                            <SelectValue placeholder="Select an event type" />
+                            <SelectValue placeholder={t("eventTypePlaceholder")} />
                         </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                        <SelectItem value="traffic">Traffic</SelectItem>
-                        <SelectItem value="civic-issue">Civic Issue (e.g., waterlogging, potholes)</SelectItem>
-                        <SelectItem value="public-event">Public Event (e.g., protest, festival)</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
+                        <SelectItem value="traffic">{t("traffic")}</SelectItem>
+                        <SelectItem value="civic-issue">{t("civicIssue")}</SelectItem>
+                        <SelectItem value="public-event">{t("publicEvent")}</SelectItem>
+                        <SelectItem value="other">{t("other")}</SelectItem>
                         </SelectContent>
                     </Select>
                     <FormMessage />
@@ -122,12 +122,12 @@ export function ReportForm() {
                 name="location"
                 render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Location</FormLabel>
+                    <FormLabel>{t("location")}</FormLabel>
                     <FormControl>
-                        <Input placeholder="e.g., Koramangala 5th Block" {...field} />
+                        <Input placeholder={t("locationPlaceholder")} {...field} />
                     </FormControl>
                     <FormDescription>
-                        Be as specific as possible.
+                        {t("locationDesc")}
                     </FormDescription>
                     <FormMessage />
                     </FormItem>
@@ -138,12 +138,12 @@ export function ReportForm() {
                 name="media"
                 render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Upload Media</FormLabel>
+                    <FormLabel>{t("uploadMedia")}</FormLabel>
                     <FormControl>
                         <Input type="file" onChange={(e) => field.onChange(e.target.files)} />
                     </FormControl>
                     <FormDescription>
-                        Upload a relevant image or video (optional).
+                        {t("uploadMediaDesc")}
                     </FormDescription>
                     <FormMessage />
                     </FormItem>
@@ -153,11 +153,11 @@ export function ReportForm() {
                   {isSubmitting ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Submitting...
+                      {t("submitting")}
                     </>
                   ) : (
                     <>
-                      Submit Report <ArrowRight className="ml-2 h-4 w-4" />
+                      {t("submitReport")} <ArrowRight className="ml-2 h-4 w-4" />
                     </>
                   )}
                 </Button>

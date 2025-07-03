@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState, useEffect, FormEvent } from 'react';
+import { useState, useEffect, FormEvent, useCallback } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { getCityUpdates, GetCityUpdatesOutput, GetCityUpdatesInput } from '@/ai/flows/get-city-updates';
@@ -17,6 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useLanguage } from '@/lib/i18n';
 
 type Update = GetCityUpdatesOutput['updates'][0];
 
@@ -32,6 +34,7 @@ function UpdateDetailDialog({ update, isOpen, onOpenChange }: { update: Update |
     const [summary, setSummary] = useState<SummarizeEventReportOutput | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const { toast } = useToast();
+    const { t, languageName } = useLanguage();
 
     useEffect(() => {
         if (isOpen && update && !summary) {
@@ -43,13 +46,14 @@ function UpdateDetailDialog({ update, isOpen, onOpenChange }: { update: Update |
                         eventCategory: update.category,
                         location: update.title,
                         timestamp: update.timestamp,
+                        language: languageName,
                     });
                     setSummary(summaryData);
                 } catch (error) {
                     console.error("Failed to fetch event summary:", error);
                     toast({
-                        title: "Error",
-                        description: "Could not fetch event summary.",
+                        title: t('error'),
+                        description: t('errorFetchSummary'),
                         variant: "destructive",
                     });
                 } finally {
@@ -60,7 +64,7 @@ function UpdateDetailDialog({ update, isOpen, onOpenChange }: { update: Update |
         } else if (!isOpen) {
             setSummary(null);
         }
-    }, [isOpen, update, summary, toast]);
+    }, [isOpen, update, summary, toast, t, languageName]);
 
     if (!update) return null;
 
@@ -95,11 +99,11 @@ function UpdateDetailDialog({ update, isOpen, onOpenChange }: { update: Update |
                         {summary && (
                             <>
                                 <div>
-                                    <h3 className="font-semibold text-lg mb-2 flex items-center"><Lightbulb className="w-5 h-5 mr-2 text-primary"/>Detailed Summary</h3>
+                                    <h3 className="font-semibold text-lg mb-2 flex items-center"><Lightbulb className="w-5 h-5 mr-2 text-primary"/>{t('detailedSummary')}</h3>
                                     <p className="text-muted-foreground">{summary.summary}</p>
                                 </div>
                                 <div>
-                                    <h3 className="font-semibold text-lg mb-2 flex items-center"><CheckCircle className="w-5 h-5 mr-2 text-primary"/>Resolution Steps</h3>
+                                    <h3 className="font-semibold text-lg mb-2 flex items-center"><CheckCircle className="w-5 h-5 mr-2 text-primary"/>{t('resolutionSteps')}</h3>
                                     <ul className="list-disc list-inside text-muted-foreground space-y-1">
                                         {summary.resolutionSteps.map((step, index) => <li key={index}>{step}</li>)}
                                     </ul>
@@ -141,30 +145,32 @@ export function UpdatesFeed() {
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedUpdate, setSelectedUpdate] = useState<Update | null>(null);
     const { toast } = useToast();
+    const { t, languageName } = useLanguage();
 
-    const fetchUpdates = async (params: GetCityUpdatesInput, isSearch: boolean = false) => {
+    const fetchUpdates = useCallback(async (params: Omit<GetCityUpdatesInput, 'language'>, isSearch: boolean = false) => {
         if (isSearch) setIsSearching(true); else setIsLoading(true);
         setUpdates([]);
-        setStatusMessage(params.location ? `Fetching updates for ${params.location}...` : 'Fetching updates for your location...');
+        const status = params.location ? `${t('fetchingUpdatesFor')} ${params.location}...` : t('fetchingUpdatesFor');
+        setStatusMessage(status);
         try {
-            const aiResponse = await getCityUpdates(params);
+            const aiResponse = await getCityUpdates({...params, language: languageName});
             const newUpdates = aiResponse.updates || [];
             setUpdates(newUpdates);
             if (newUpdates.length === 0) {
-              setStatusMessage('No updates found for this location.');
+              setStatusMessage(t('noUpdatesFound'));
             }
         } catch (error) {
             console.error("Failed to fetch updates:", error);
-            const description = "Could not fetch news updates. Please try again later.";
-            toast({ title: "Error", description, variant: "destructive" });
+            const description = t('errorFetchUpdates');
+            toast({ title: t('error'), description, variant: "destructive" });
             setStatusMessage(description);
         } finally {
             if (isSearch) setIsSearching(false); else setIsLoading(false);
         }
-    };
+    }, [t, toast, languageName]);
 
     useEffect(() => {
-        setStatusMessage('Requesting location access...');
+        setStatusMessage(t('requestingLocation'));
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(
                 (position) => {
@@ -174,22 +180,22 @@ export function UpdatesFeed() {
                     });
                 },
                 () => {
-                    toast({ title: "Location Access Denied", description: "Please search for a location manually." });
-                    setStatusMessage("Location access denied. Use the search bar to find city updates.");
+                    toast({ title: t('locationAccessDenied'), description: t('locationAccessDeniedDesc') });
+                    setStatusMessage(t('locationAccessDeniedDesc'));
                     setIsLoading(false);
                 }
             );
         } else {
-            toast({ title: "Geolocation Not Supported", description: "Please search for a location manually." });
-            setStatusMessage("Geolocation not supported. Use the search bar to find city updates.");
+            toast({ title: t('geolocationNotSupported'), description: t('geolocationNotSupportedDesc') });
+            setStatusMessage(t('geolocationNotSupportedDesc'));
             setIsLoading(false);
         }
-    }, [toast]);
+    }, [toast, fetchUpdates, t]);
 
     const handleSearch = (e: FormEvent) => {
         e.preventDefault();
         if (searchQuery.trim().length < 3) {
-            toast({ title: "Invalid Search", description: "Please enter a location.", variant: "destructive" });
+            toast({ title: t('invalidSearch'), description: t('invalidSearchDesc'), variant: "destructive" });
             return;
         }
         fetchUpdates({ location: searchQuery, currentTime: new Date().toISOString() }, true);
@@ -212,7 +218,7 @@ export function UpdatesFeed() {
                     <div className="relative w-full">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                         <Input
-                            placeholder="Enter a city or neighborhood..."
+                            placeholder={t('searchCityPlaceholder')}
                             className="pl-10"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
@@ -220,7 +226,7 @@ export function UpdatesFeed() {
                         />
                     </div>
                     <Button type="submit" disabled={isSearching}>
-                        {isSearching ? <Loader2 className="animate-spin" /> : 'Search'}
+                        {isSearching ? <Loader2 className="animate-spin" /> : t('search')}
                     </Button>
                 </form>
             </div>

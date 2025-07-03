@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -32,6 +33,7 @@ const GetCityUpdatesInputSchema = z.object({
         lon: z.number()
     }).describe('The geographic coordinates to generate updates for.').optional(),
     currentTime: z.string().describe('The current ISO 8601 timestamp.'),
+    language: z.string().describe('The language for the news updates (e.g., "English", "Hindi", "Telugu").'),
 }).refine(data => data.location || data.coordinates, {
     message: 'Either location or coordinates must be provided.',
 });
@@ -58,6 +60,8 @@ const getCityUpdatesPrompt = ai.definePrompt({
   prompt: `You are an AI news correspondent for CitySense, a smart city platform.
 
   Your task is to generate 10-12 recent, realistic, and highly localized news updates based on the current time: {{{currentTime}}}.
+
+  The news updates must be in the following language: {{{language}}}.
 
   {{#if coordinates}}
   The news should be for the specific neighborhood or district located at latitude {{{coordinates.lat}}} and longitude {{{coordinates.lon}}}. Be as specific as possible about the location in your news reports. For each update, generate precise latitude and longitude coordinates for the event's location, very close to the user's provided coordinates.

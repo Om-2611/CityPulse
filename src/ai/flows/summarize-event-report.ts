@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -16,6 +17,7 @@ const SummarizeEventReportInputSchema = z.object({
   eventCategory: z.string().describe('The category of the event (e.g., traffic, civic issue).'),
   location: z.string().describe('The location of the event.'),
   timestamp: z.string().describe('The timestamp of the event.'),
+  language: z.string().describe('The language for the summary (e.g., "English", "Hindi", "Telugu").'),
 });
 
 export type SummarizeEventReportInput = z.infer<typeof SummarizeEventReportInputSchema>;
@@ -36,6 +38,8 @@ const summarizeEventReportPrompt = ai.definePrompt({
   input: {schema: SummarizeEventReportInputSchema},
   output: {schema: SummarizeEventReportOutputSchema},
   prompt: `You are an AI assistant for CitySense. Your task is to provide a detailed analysis of a reported city event.
+
+  The entire response must be in the following language: {{{language}}}.
 
   Event Information:
   - Category: {{{eventCategory}}}
