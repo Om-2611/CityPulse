@@ -8,7 +8,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 const navLinks = [
   { href: "/", label: "Dashboard" },
@@ -24,14 +24,34 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-card">
       <div className="container flex h-16 items-center">
-        <div className="mr-6 flex items-center">
-          <Link href="/" className="flex items-center space-x-2">
-            <Cpu className="h-6 w-6 text-primary" />
-            <span className="font-bold text-lg">CityPulse</span>
-          </Link>
+        {/* Left Section */}
+        <div className="flex flex-1 items-center justify-start">
+          <div className="mr-6 flex items-center">
+            <Link href="/" className="flex items-center space-x-2">
+              <Cpu className="h-6 w-6 text-primary" />
+              <span className="font-bold text-lg">CityPulse</span>
+            </Link>
+          </div>
+          <nav className="hidden items-center space-x-6 text-sm font-medium md:flex">
+            {navLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={cn(
+                  "transition-colors hover:text-foreground/80",
+                  (pathname === "/" && link.href === "/") || (link.href !== "/" && pathname.startsWith(link.href))
+                    ? "text-foreground"
+                    : "text-foreground/60"
+                )}
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
         </div>
-        
-        <div className="flex-1 flex justify-center">
+
+        {/* Center Section */}
+        <div className="hidden flex-1 items-center justify-center md:flex">
           <div className="relative w-full max-w-lg">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <Input 
@@ -41,6 +61,7 @@ export function Navbar() {
           </div>
         </div>
 
+        {/* Right Section */}
         <div className="flex flex-1 items-center justify-end space-x-4">
             <Button variant="ghost" size="sm">
                 EN <ChevronDown className="h-4 w-4 ml-1" />
@@ -76,6 +97,15 @@ export function Navbar() {
                 {link.label}
               </Link>
             ))}
+            <div className="pt-4 w-full">
+              <div className="relative w-full">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input 
+                  placeholder="Search..."
+                  className="pl-10 bg-secondary focus:bg-background"
+                />
+              </div>
+            </div>
           </div>
         </div>
       )}
