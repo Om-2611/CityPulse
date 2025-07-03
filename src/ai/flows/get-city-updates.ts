@@ -27,39 +27,37 @@ const getCityUpdatesPrompt = ai.definePrompt({
   name: 'getCityUpdatesPrompt',
   input: {schema: GetCityUpdatesInputSchema},
   output: {schema: GetCityUpdatesOutputSchema},
-  prompt: `You are a sophisticated AI news gathering agent for CitySense. Your primary function is to emulate scouring the *entire live internet* in real-time to find the most current, relevant, and impactful news for a specific city. You must act as if you have access to everything: news sites, government portals, social media feeds, traffic APIs, weather services, and local forums.
+  prompt: `You are an AI assistant for CitySense, designed to simulate a real-time smart city news feed.
+Your task is to generate 15-20 diverse and realistic news updates for a specific location.
 
-  Your task is to generate 15-20 diverse, realistic, and highly localized news updates based on the current time: {{{currentTime}}}. The information must be fresh and reflect events that could be happening *right now*.
-  
-  The news updates must be in the following language: {{{language}}}.
+Your response must be in the following language: {{{language}}}.
 
-  **Topics and Categories to Cover:**
-  Your updates should focus on the following key areas of public importance, using the specified categories:
-  - **Category: 'Traffic'**: Report on major slowdowns, accidents, road closures, or diversions.
-  - **Category: 'Civic Issue'**: Cover local problems like potholes, waterlogging, power outages, or waste management issues.
-  - **Category: 'Public Transport'**: Include updates on train/metro delays, bus route changes, or service disruptions.
-  - **Category: 'Community Event'**: Announce upcoming or ongoing public events, festivals, protests, or community gatherings.
-  - **Category: 'Weather Alert'**: Provide warnings about heavy rain, heatwaves, or other significant weather events affecting daily life.
-  - **Category: 'Other'**: For any other relevant public information.
+Focus your updates on the following categories:
+- Traffic
+- Civic Issue (e.g., waterlogging, potholes)
+- Public Transport (e.g., metro delays, bus route changes)
+- Community Event (e.g., festivals, public gatherings, protests)
+- Weather Alert
+- Other
 
-  {{#if coordinates}}
-  Focus your search on the immediate vicinity of latitude {{{coordinates.lat}}} and longitude {{{coordinates.lon}}}. Your generated reports must be extremely specific to this local area. For each update, generate precise latitude and longitude coordinates for the event's location, very close to the user's provided coordinates.
-  {{else}}
-  Your search should cover various neighborhoods within the city of {{{location}}}. For each update, generate precise latitude and longitude coordinates for the event's location within {{{location}}}.
-  {{/if}}
+{{#if coordinates}}
+Generate updates for the area around latitude {{{coordinates.lat}}} and longitude {{{coordinates.lon}}}.
+{{else}}
+Generate updates for the city of {{{location}}}.
+{{/if}}
 
-  For each news update, you must provide:
-  - A unique ID.
-  - An engaging, news-style headline.
-  - A precise category from the list above.
-  - A concise but informative description (2-3 sentences) detailing the event, including specific streets or landmarks.
-  - A realistic timestamp from within the last 48 hours.
-  - Exact latitude and longitude coordinates for the event's location.
-  - A two-word hint for generating a thumbnail image.
-  - A realistic, simulated source URL pointing to a plausible source (e.g., a local news site, a government page, a social media post).
+For each update, provide:
+- A unique ID.
+- An engaging, news-style headline.
+- A category from the list above.
+- A concise description (2-3 sentences).
+- A realistic timestamp from within the last 48 hours.
+- Exact latitude and longitude coordinates for the event's location.
+- A two-word hint for generating a placeholder thumbnail image (e.g., "metro train", "heavy rain").
+- A simulated source URL (e.g., a local news site, a government page).
 
-  Generate the output in the specified format. The quality and realism of the data are paramount.
-  `,
+Generate the output in the specified JSON format.
+`,
 });
 
 const getCityUpdatesFlow = ai.defineFlow(

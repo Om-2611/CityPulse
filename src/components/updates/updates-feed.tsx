@@ -1,102 +1,108 @@
 
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
-import { Badge } from '@/components/ui/badge';
-import { getCityUpdates, GetCityUpdatesOutput } from '@/ai/flows/get-city-updates';
-import { useToast } from "@/hooks/use-toast";
-import { Skeleton } from '@/components/ui/skeleton';
-import { MapPin, ExternalLink, RefreshCw, Newspaper } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { getCityUpdates, GetCityUpdatesOutput } from '@/ai/flows/get-city-updates';
+import { getEventImage } from '@/ai/flows/get-event-image';
+import { useToast } from "@/hooks/use-toast";
+import Image from 'next/image';
+import { ExternalLink, RefreshCw, Loader2, MapPin } from 'lucide-react';
+import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
 import { useLanguage } from '@/lib/i18n';
 import { formatDistanceToNow } from 'date-fns';
-import MapComponent, { MapMarker } from '@/components/common/map';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { cn } from '@/lib/utils';
 
-type Update = GetCityUpdatesOutput['updates'][0] & { sourceHostname?: string };
-
-const categoryColorMap: { [key: string]: "default" | "secondary" | "destructive" | "outline" } = {
-    'Traffic': 'destructive',
-    'Civic Issue': 'secondary',
-    'Public Transport': 'default',
-    'Community Event': 'outline',
-    'Weather Alert': 'default',
-    'Other': 'secondary',
-};
+type Update = GetCityUpdatesOutput['updates'][0] & { imageUrl?: string; sourceHostname?: string };
 
 const REFRESH_INTERVAL = 25 * 60 * 1000; // 25 minutes
 
-function UpdateListItem({ update, isActive, onClick }: { update: Update, isActive: boolean, onClick: () => void }) {
+function UpdateSlide({ update, isActive }: { update: Update, isActive: boolean }) {
+    const { t } = useLanguage();
     return (
-        <div
-            onClick={onClick}
-            className={cn(
-                "p-4 border-b border-border cursor-pointer hover:bg-muted/50 transition-colors",
-                isActive && "bg-muted"
+        <div className="relative w-full h-full text-white overflow-hidden rounded-xl shadow-2xl flex flex-col justify-end">
+             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent z-10" />
+            
+            {isActive && update.imageUrl ? (
+                <Image
+                    src={update.imageUrl}
+                    alt={update.title}
+                    fill
+                    sizes="100vw"
+                    className="object-cover"
+                    priority
+                />
+            ) : (
+                <div className="w-full h-full bg-secondary" />
             )}
-        >
-            <div className="flex justify-between items-start">
-                <Badge variant={categoryColorMap[update.category] || 'default'}>{update.category}</Badge>
-                <span className="text-xs text-muted-foreground whitespace-nowrap">
-                    {formatDistanceToNow(new Date(update.timestamp), { addSuffix: true })}
-                </span>
-            </div>
-            <h4 className="font-semibold mt-2">{update.title}</h4>
-            <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{update.description}</p>
-        </div>
-    )
-}
 
+            <div className="relative z-20 p-6 md:p-8 space-y-4">
+                <Card className="bg-black/40 border-white/20 backdrop-blur-md">
+                    <CardHeader>
+                        <div className="flex justify-between items-center text-sm text-white/80 mb-2">
+                            <span>{update.category}</span>
+                            <span>{formatDistanceToNow(new Date(update.timestamp), { addSuffix: true })}</span>
+                        </div>
+                        <CardTitle className="text-2xl md:text-3xl font-bold text-shadow-lg">{update.title}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <CardDescription className="text-white/90 text-base">{update.description}</CardDescription>
+                         <Button asChild variant="link" className="text-accent p-0 mt-4">
+                            <a href={update.sourceUrl} target="_blank" rel="noopener noreferrer">
+                                {t('viewSource', { hostname: update.sourceHostname })} <ExternalLink className="ml-2 h-4 w-4" />
+                            </a>
+                        </Button>
+                    </CardContent>
+                </Card>
+            </div>
+        </div>
+    );
+}
 
 export function UpdatesFeed() {
     const [updates, setUpdates] = useState<Update[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [statusMessage, setStatusMessage] = useState('Initializing...');
-    const [activeUpdateId, setActiveUpdateId] = useState<string | null>(null);
-    const [mapCenter, setMapCenter] = useState({ lat: 12.9716, lng: 77.5946 }); // Default to Bengaluru
-    
+    const [api, setApi] = useState<CarouselApi>();
+    const [current, setCurrent] = useState(0);
+
     const { toast } = useToast();
     const { t, languageName } = useLanguage();
     const searchParams = useSearchParams();
-    const router = useRouter();
-    const listItemRefs = useRef<Map<string, HTMLDivElement | null>>(new Map());
-
 
     const fetchUpdates = useCallback(async (params: { location?: string, coordinates?: { lat: number, lon: number } }) => {
         setIsLoading(true);
         setUpdates([]);
-        setActiveUpdateId(null);
-        
+        setCurrent(0);
         const status = params.location ? `${t('fetchingUpdatesFor')} ${params.location}...` : t('fetchingUpdatesFor');
         setStatusMessage(status);
+
         try {
             const aiResponse = await getCityUpdates({ ...params, currentTime: new Date().toISOString(), language: languageName });
-            const newUpdates = aiResponse.updates || [];
-
-            if (newUpdates.length === 0) {
-              setStatusMessage(t('noUpdatesFound'));
-              setUpdates([]);
-              return;
-            }
-
-            const updatesWithHostnames: Update[] = newUpdates.map(u => {
-                try {
-                    const url = new URL(u.sourceUrl);
-                    return { ...u, sourceHostname: url.hostname.replace('www.', '') };
-                } catch {
-                    return { ...u, sourceHostname: u.sourceUrl };
-                }
-            });
             
-            setUpdates(updatesWithHostnames);
-            if (updatesWithHostnames.length > 0) {
-                const firstUpdate = updatesWithHostnames[0];
-                setMapCenter({ lat: firstUpdate.coordinates.lat, lng: firstUpdate.coordinates.lon });
-                setActiveUpdateId(firstUpdate.id);
+            if (aiResponse.updates && aiResponse.updates.length > 0) {
+                const updatesWithHostnames: Update[] = aiResponse.updates.map(u => {
+                    try {
+                        const url = new URL(u.sourceUrl);
+                        return { ...u, sourceHostname: url.hostname.replace('www.', '') };
+                    } catch {
+                        return { ...u, sourceHostname: u.sourceUrl };
+                    }
+                });
+                setUpdates(updatesWithHostnames);
+                // Pre-load first image
+                if (updatesWithHostnames[0]) {
+                     getEventImage({ title: updatesWithHostnames[0].title, dataAiHint: updatesWithHostnames[0].dataAiHint }).then(imageResponse => {
+                        if (imageResponse.imageUrl) {
+                            setUpdates(prev => prev.map(u => u.id === updatesWithHostnames[0].id ? { ...u, imageUrl: imageResponse.imageUrl } : u));
+                        }
+                    });
+                }
+            } else {
+                setStatusMessage(t('noUpdatesFound'));
+                setUpdates([]);
             }
-
         } catch (error) {
             console.error("Failed to fetch updates:", error);
             const description = t('errorFetchUpdates');
@@ -111,7 +117,7 @@ export function UpdatesFeed() {
         toast({ title: t('locationAccessDenied'), description: t('showingDefault') });
         fetchUpdates({ location: 'Bengaluru' });
     }, [toast, t, fetchUpdates]);
-
+    
     const manualRefresh = useCallback(() => {
         toast({ title: "Refreshing feed...", description: "Fetching the latest updates for you." });
         const query = searchParams.get('q');
@@ -143,11 +149,9 @@ export function UpdatesFeed() {
             setStatusMessage(t('requestingLocation'));
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
-                    (position) => {
-                        const coords = { lat: position.coords.latitude, lon: position.coords.longitude };
-                        setMapCenter(coords);
-                        fetchUpdates({ coordinates: coords });
-                    },
+                    (position) => fetchUpdates({
+                        coordinates: { lat: position.coords.latitude, lon: position.coords.longitude },
+                    }),
                     handleLocationError
                 );
             } else {
@@ -160,112 +164,60 @@ export function UpdatesFeed() {
         return () => clearInterval(intervalId);
     }, [searchParams, fetchUpdates, handleLocationError, manualRefresh, t]);
 
-    const mapMarkers: MapMarker[] = updates.map(u => ({
-        id: u.id,
-        lat: u.coordinates.lat,
-        lng: u.coordinates.lon,
-        title: u.title,
-    }));
+    useEffect(() => {
+        if (!api) return;
 
-    const activeUpdate = updates.find(u => u.id === activeUpdateId);
+        const onSelect = (api: CarouselApi) => {
+            const newCurrent = api.selectedScrollSnap();
+            setCurrent(newCurrent);
+            const nextUpdate = updates[newCurrent];
 
-    const handleMarkerClick = (markerId: string) => {
-        setActiveUpdateId(markerId);
-        const ref = listItemRefs.current.get(markerId);
-        ref?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    };
+            if (nextUpdate && !nextUpdate.imageUrl) {
+                 getEventImage({ title: nextUpdate.title, dataAiHint: nextUpdate.dataAiHint }).then(imageResponse => {
+                    if (imageResponse.imageUrl) {
+                        setUpdates(prev => prev.map(u => u.id === nextUpdate.id ? { ...u, imageUrl: imageResponse.imageUrl } : u));
+                    }
+                });
+            }
+        };
 
-    const handleListItemClick = (updateId: string) => {
-        setActiveUpdateId(updateId);
-        const update = updates.find(u => u.id === updateId);
-        if (update) {
-            setMapCenter({ lat: update.coordinates.lat, lng: update.coordinates.lon });
-        }
-    };
-
+        api.on("select", onSelect);
+        return () => {
+            api.off("select", onSelect);
+        };
+    }, [api, updates]);
+    
     const showStatus = isLoading && updates.length === 0;
 
     return (
-        <div className="flex flex-col h-[calc(100vh-4rem)] bg-background text-foreground">
-             <div className="p-4 flex justify-between items-center border-b border-border shadow-sm z-10">
-                <div>
-                    <h1 className="text-xl font-bold">Live City Updates</h1>
-                    <p className="text-sm text-muted-foreground">{searchParams.get('q') || 'Your Current Location'}</p>
-                </div>
+        <div className="h-[calc(100vh-4rem)] bg-background text-foreground flex flex-col p-4 relative">
+             <div className="absolute top-6 right-6 z-30">
                 <Button type="button" variant="outline" size="icon" onClick={manualRefresh} aria-label="Refresh Feed">
                     <RefreshCw className="h-5 w-5"/>
                 </Button>
             </div>
-            
-            <div className="grid md:grid-cols-[400px_1fr] flex-1 overflow-hidden">
-                {/* Left Panel: News List */}
-                <div className="h-full flex flex-col border-r border-border">
-                    <div className="p-4 border-b border-border">
-                        <h2 className="text-lg font-bold flex items-center gap-2">
-                           <Newspaper className="h-5 w-5 text-primary"/>
-                           {t('updates')}
-                        </h2>
-                        {!isLoading && <p className="text-sm text-muted-foreground">{t('showingUpdates', { count: updates.length })}</p>}
-                    </div>
-
-                    <ScrollArea className="flex-1">
-                        {showStatus ? (
-                            <div className="p-4 space-y-4">
-                                {[...Array(10)].map((_, i) => (
-                                    <div key={i} className="space-y-2 p-4">
-                                        <Skeleton className="h-4 w-1/4" />
-                                        <Skeleton className="h-5 w-3/4" />
-                                        <Skeleton className="h-10 w-full" />
-                                    </div>
-                                ))}
-                            </div>
-                        ) : updates.length > 0 ? (
-                           <div className="divide-y divide-border">
-                                {updates.map(update => (
-                                    <div key={update.id} ref={(el) => listItemRefs.current.set(update.id, el)}>
-                                        <UpdateListItem 
-                                            update={update} 
-                                            isActive={update.id === activeUpdateId}
-                                            onClick={() => handleListItemClick(update.id)}
-                                        />
-                                    </div>
-                                ))}
-                            </div>
-                        ) : (
-                           <div className="flex flex-col items-center justify-center h-full text-center p-8">
-                                <MapPin className="h-12 w-12 text-muted-foreground mb-4" />
-                                <p className="text-lg font-semibold">{t('noUpdatesFound')}</p>
-                                <p className="text-sm text-muted-foreground">{statusMessage}</p>
-                            </div>
-                        )}
-                    </ScrollArea>
+            {showStatus ? (
+                 <div className="flex flex-col items-center justify-center flex-1">
+                    <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
+                    <p className="text-lg font-semibold">{statusMessage}</p>
+                 </div>
+            ) : updates.length > 0 ? (
+                <Carousel setApi={setApi} className="w-full h-full" orientation="vertical">
+                    <CarouselContent className="-mt-0 h-full">
+                        {updates.map((update, index) => (
+                            <CarouselItem key={update.id} className="pt-0 basis-full">
+                                <UpdateSlide update={update} isActive={index === current} />
+                            </CarouselItem>
+                        ))}
+                    </CarouselContent>
+                </Carousel>
+            ) : (
+                <div className="flex flex-col items-center justify-center flex-1 text-center">
+                    <MapPin className="h-12 w-12 text-muted-foreground mb-4" />
+                    <p className="text-lg font-semibold">{t('noUpdatesFound')}</p>
+                    <p className="text-sm text-muted-foreground">{statusMessage}</p>
                 </div>
-
-                {/* Right Panel: Map */}
-                <div className="h-full relative hidden md:block">
-                     <MapComponent
-                        center={mapCenter}
-                        markers={mapMarkers}
-                        activeMarkerId={activeUpdateId}
-                        onMarkerClick={handleMarkerClick}
-                        onInfoWindowClose={() => setActiveUpdateId(null)}
-                    >
-                        {activeUpdate && (
-                            <div className="p-1 max-w-sm space-y-1">
-                                <Badge variant={categoryColorMap[activeUpdate.category] || 'default'}>{activeUpdate.category}</Badge>
-                                <h3 className="font-bold text-base">{activeUpdate.title}</h3>
-                                <p className="text-sm text-muted-foreground">{activeUpdate.description}</p>
-                                <p className="text-xs text-muted-foreground">{formatDistanceToNow(new Date(activeUpdate.timestamp), { addSuffix: true })}</p>
-                                <Button asChild variant="link" size="sm" className="p-0 h-auto text-primary">
-                                    <a href={activeUpdate.sourceUrl} target="_blank" rel="noopener noreferrer">
-                                        {t('viewSource', {hostname: activeUpdate.sourceHostname})} <ExternalLink className="ml-1 h-3 w-3" />
-                                    </a>
-                                </Button>
-                            </div>
-                        )}
-                    </MapComponent>
-                </div>
-            </div>
+            )}
         </div>
     );
 }
