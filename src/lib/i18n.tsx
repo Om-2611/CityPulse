@@ -122,7 +122,6 @@ const enTranslations: Translations = {
     visualsDesc: 'This page displays visual data representations.',
     comingSoon: 'Content coming soon.',
     category: 'Category',
-    status: 'Status',
     media: 'Media',
     actions: 'Actions',
     approve: 'Approve',
@@ -156,15 +155,17 @@ const enTranslations: Translations = {
     signUpSuccessDesc: "Welcome to CitySense! You've been signed in.",
     signInSuccessTitle: 'Signed In!',
     signInSuccessDesc: 'Welcome back to CitySense!',
-    userNotFoundTitle: 'User Not Found',
-    userNotFoundDescSignup: 'No account found with this email. Please sign up.',
-    userNotFoundDescGeneric: 'No account found. Please sign up first.',
-    signInErrorDesc: 'An unexpected error occurred during sign in.',
     profileUpdatedTitle: 'Profile Updated',
     profileUpdatedDesc: 'Your changes have been saved successfully.',
     editProfileDesc: "Make changes to your profile here. Click save when you're done.",
     cancel: 'Cancel',
     saveChanges: 'Save Changes',
+    auth: {
+      errorTitle: 'Authentication Failed',
+      emailExists: 'An account with this email already exists. Please sign in.',
+      userNotFound: 'No account found with this email. Please sign up.',
+      incorrectPassword: 'Incorrect password. Please try again.',
+    }
 };
 
 const translations: { [key: string]: Translations } = {
@@ -253,7 +254,6 @@ const translations: { [key: string]: Translations } = {
     visualsDesc: 'यह पृष्ठ विज़ुअल डेटा अभ्यावेदन प्रदर्शित करता है।',
     comingSoon: 'सामग्री जल्द ही आ रही है।',
     category: 'श्रेणी',
-    status: 'स्थिति',
     media: 'मीडिया',
     actions: 'कार्रवाइयां',
     approve: 'अनुमोदन करें',
@@ -287,15 +287,17 @@ const translations: { [key: string]: Translations } = {
     signUpSuccessDesc: "सिटीसेंस में आपका स्वागत है! आपने साइन इन कर लिया है।",
     signInSuccessTitle: 'साइन इन!',
     signInSuccessDesc: 'सिटीसेंस में वापस स्वागत है!',
-    userNotFoundTitle: 'उपयोगकर्ता नहीं मिला',
-    userNotFoundDescSignup: 'इस ईमेल से कोई खाता नहीं मिला। कृपया साइन अप करें।',
-    userNotFoundDescGeneric: 'कोई खाता नहीं मिला। कृपया पहले साइन अप करें।',
-    signInErrorDesc: 'साइन इन के दौरान एक अप्रत्याशित त्रुटि हुई।',
     profileUpdatedTitle: 'प्रोफ़ाइल अपडेट की गई',
     profileUpdatedDesc: 'आपके परिवर्तन सफलतापूर्वक सहेज लिए गए हैं।',
     editProfileDesc: "यहां अपनी प्रोफ़ाइल में परिवर्तन करें। जब आप पूरा कर लें तो सहेजें पर क्लिक करें।",
     cancel: 'रद्द करें',
     saveChanges: 'परिवर्तनों को सहेजें',
+    auth: {
+        errorTitle: 'प्रमाणीकरण विफल',
+        emailExists: 'इस ईमेल से एक खाता पहले से मौजूद है। कृपया साइन इन करें।',
+        userNotFound: 'इस ईमेल से कोई खाता नहीं मिला। कृपया साइन अप करें।',
+        incorrectPassword: 'गलत पासवर्ड। कृपया पुनः प्रयास करें।',
+    }
   },
   te: {
     dashboard: 'డాష్‌బోర్డ్',
@@ -381,7 +383,6 @@ const translations: { [key: string]: Translations } = {
     visualsDesc: 'ఈ పేజీ దృశ్య డేటా ప్రాతినిధ్యాలను ప్రదర్శిస్తుంది.',
     comingSoon: 'విషయాలు త్వరలో వస్తున్నాయి.',
     category: 'వర్గం',
-    status: 'స్థితి',
     media: 'మీడియా',
     actions: 'చర్యలు',
     approve: 'ఆమోదించండి',
@@ -415,15 +416,17 @@ const translations: { [key: string]: Translations } = {
     signUpSuccessDesc: "సిటీసెన్స్‌కు స్వాగతం! మీరు సైన్ ఇన్ చేసారు.",
     signInSuccessTitle: 'సైన్ ఇన్ చేసారు!',
     signInSuccessDesc: 'సిటీసెన్స్‌కు తిరిగి స్వాగతం!',
-    userNotFoundTitle: 'వినియోగదారు కనుగొనబడలేదు',
-    userNotFoundDescSignup: 'ఈ ఇమెయిల్‌తో ఖాతా కనుగొనబడలేదు. దయచేసి సైన్ అప్ చేయండి.',
-    userNotFoundDescGeneric: 'ఖాతా కనుగొనబడలేదు. దయచేసి ముందుగా సైన్ అప్ చేయండి.',
-    signInErrorDesc: 'సైన్ ఇన్ సమయంలో ఊహించని లోపం సంభవించింది.',
     profileUpdatedTitle: 'ప్రొఫైల్ నవీకరించబడింది',
     profileUpdatedDesc: 'మీ మార్పులు విజయవంతంగా సేవ్ చేయబడ్డాయి.',
     editProfileDesc: "ఇక్కడ మీ ప్రొఫైల్‌లో మార్పులు చేయండి. పూర్తయిన తర్వాత సేవ్ క్లిక్ చేయండి.",
     cancel: 'రద్దు చేయి',
     saveChanges: 'మార్పులను పదిల పరచు',
+    auth: {
+        errorTitle: 'ప్రమాణీకరణ విఫలమైంది',
+        emailExists: 'ఈ ఇమెయిల్‌తో ఖాతా ఇప్పటికే ఉంది. దయచేసి సైన్ ఇన్ చేయండి.',
+        userNotFound: 'ఈ ఇమెయిల్‌తో ఖాతా కనుగొనబడలేదు. దయచేసి సైన్ అప్ చేయండి.',
+        incorrectPassword: 'తప్పు పాస్‌వర్డ్. దయచేసి మళ్ళీ ప్రయత్నించండి.',
+    }
   },
   // Add fallbacks for other languages. NOTE: This is a simplified approach.
   // In a real application, you would provide actual translations.

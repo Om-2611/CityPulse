@@ -55,10 +55,9 @@ const TwitterIcon = (props: SVGProps<SVGSVGElement>) => (
 
 
 export default function AuthPage() {
-    const { login } = useAuth();
+    const { signup, login } = useAuth();
     const { t } = useLanguage();
     const { toast } = useToast();
-    const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
     const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
 
@@ -72,38 +71,26 @@ export default function AuthPage() {
         defaultValues: { email: '', password: '' },
     });
 
-    const handleSignUp = (data: SignUpFormValues) => {
+    const handleSignUp = async (data: SignUpFormValues) => {
         setIsLoading(true);
-        setTimeout(() => {
-            login({ name: data.name, email: data.email });
+        const result = await signup(data);
+        if (result.success) {
             toast({ title: t('signUpSuccessTitle'), description: t('signUpSuccessDesc') });
-            setIsLoading(false);
-        }, 1500);
+        } else {
+            toast({ title: t('auth.errorTitle'), description: t(result.messageKey), variant: 'destructive' });
+        }
+        setIsLoading(false);
     };
 
-    const handleSignIn = (data: SignInFormValues) => {
+    const handleSignIn = async (data: SignInFormValues) => {
         setIsLoading(true);
-        setTimeout(() => {
-            try {
-                const storedUserString = localStorage.getItem('user');
-                if (storedUserString && storedUserString !== 'undefined') {
-                    const storedUser = JSON.parse(storedUserString);
-                    if (storedUser.email === data.email) {
-                        login({ name: storedUser.name, email: data.email });
-                        toast({ title: t('signInSuccessTitle'), description: t('signInSuccessDesc') });
-                    } else {
-                        toast({ title: t('userNotFoundTitle'), description: t('userNotFoundDescSignup'), variant: 'destructive'});
-                    }
-                } else {
-                    toast({ title: t('userNotFoundTitle'), description: t('userNotFoundDescGeneric'), variant: 'destructive'});
-                }
-            } catch (error) {
-                console.error("Failed to process sign in:", error);
-                toast({ title: t('error'), description: t('signInErrorDesc'), variant: 'destructive' });
-            } finally {
-                setIsLoading(false);
-            }
-        }, 1500);
+        const result = await login(data);
+        if (result.success) {
+            toast({ title: t('signInSuccessTitle'), description: t('signInSuccessDesc') });
+        } else {
+            toast({ title: t('auth.errorTitle'), description: t(result.messageKey), variant: 'destructive' });
+        }
+        setIsLoading(false);
     };
     
     const form = authMode === 'signin' ? signInForm : signUpForm;
@@ -118,11 +105,11 @@ export default function AuthPage() {
                 <div className="grid md:grid-cols-2 rounded-lg shadow-2xl overflow-hidden bg-white">
                     {/* Left Column */}
                     <div className="p-12 flex-col justify-center hidden md:flex">
-                         <h2 className="text-4xl font-serif font-bold mb-4">{authMode === 'signin' ? 'Welcome back.' : 'Create your account.'}</h2>
+                         <h2 className="text-4xl font-serif font-bold mb-4">{authMode === 'signin' ? 'Welcome Back to the Future.' : 'Forge Your Urban Identity.'}</h2>
                         <p className="text-muted-foreground mb-8">
                             {authMode === 'signin' 
-                                ? 'Sign in to access your personalized homepage, and see updates that matter to you.'
-                                : 'Join CitySense to report issues, and stay informed about your city.'}
+                                ? "Log in to sync with the city's pulse and access your personalized dashboard."
+                                : 'Create an account to become a part of the CitySense network. Report events, track issues, and shape the future of your city.'}
                         </p>
                         <div className="relative w-full aspect-square">
                             <Image
@@ -130,7 +117,7 @@ export default function AuthPage() {
                                 alt="Abstract collage of a person with swirling thoughts"
                                 fill
                                 className="object-cover"
-                                data-ai-hint="abstract collage"
+                                data-ai-hint="futuristic cityscape"
                             />
                         </div>
                     </div>

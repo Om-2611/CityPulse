@@ -9,14 +9,35 @@ interface User {
   email: string;
 }
 
+interface StoredUser extends User {
+    password?: string;
+}
+
 interface AuthContextType {
   user: User | null;
-  login: (userData: User) => void;
+  signup: (userData: StoredUser) => Promise<{ success: boolean; messageKey: string }>;
+  login: (credentials: Omit<StoredUser, 'name'>) => Promise<{ success: boolean; messageKey: string }>;
   logout: () => void;
   updateUser: (userData: Partial<User>) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+const USERS_DB_KEY = 'citysense_users';
+const CURRENT_USER_KEY = 'citysense_currentUser';
+
+const getUsersFromStorage = (): StoredUser[] => {
+    try {
+        const users = typeof window !== 'undefined' ? localStorage.getItem(USERS_DB_KEY) : null;
+        return users ? JSON.parse(users) : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+const saveUsersToStorage = (users: StoredUser[]) => {
+    localStorage.setItem(USERS_DB_KEY, JSON.stringify(users));
+}
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -24,24 +45,56 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     try {
-        const storedUser = localStorage.getItem('user');
+        const storedUser = localStorage.getItem(CURRENT_USER_KEY);
         if (storedUser && storedUser !== 'undefined') {
           setUser(JSON.parse(storedUser));
         }
     } catch (error) {
         console.error("Failed to parse user from localStorage", error);
-        localStorage.removeItem('user');
+        localStorage.removeItem(CURRENT_USER_KEY);
     }
   }, []);
 
-  const login = (userData: User) => {
-    localStorage.setItem('user', JSON.stringify(userData));
-    setUser(userData);
+  const signup = async (userData: StoredUser): Promise<{ success: boolean; messageKey: string }> => {
+    const users = getUsersFromStorage();
+    const existingUser = users.find(u => u.email === userData.email);
+
+    if (existingUser) {
+        return { success: false, messageKey: 'auth.emailExists' };
+    }
+
+    const newUser = { name: userData.name, email: userData.email, password: userData.password };
+    users.push(newUser);
+    saveUsersToStorage(users);
+    
+    const userToStore = { name: newUser.name, email: newUser.email };
+    localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(userToStore));
+    setUser(userToStore);
     router.push('/profile');
+    return { success: true, messageKey: 'auth.signupSuccess' };
+  };
+
+  const login = async (credentials: Omit<StoredUser, 'name'>): Promise<{ success: boolean; messageKey: string }> => {
+    const users = getUsersFromStorage();
+    const foundUser = users.find(u => u.email === credentials.email);
+
+    if (!foundUser) {
+        return { success: false, messageKey: 'auth.userNotFound' };
+    }
+    
+    if (foundUser.password !== credentials.password) {
+        return { success: false, messageKey: 'auth.incorrectPassword' };
+    }
+    
+    const userToStore = { name: foundUser.name, email: foundUser.email };
+    localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(userToStore));
+    setUser(userToStore);
+    router.push('/profile');
+    return { success: true, messageKey: 'auth.loginSuccess' };
   };
 
   const logout = () => {
-    localStorage.removeItem('user');
+    localStorage.removeItem(CURRENT_USER_KEY);
     setUser(null);
     router.push('/auth');
   };
@@ -49,13 +102,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const updateUser = (userData: Partial<User>) => {
     if (user) {
       const updatedUser = { ...user, ...userData };
-      localStorage.setItem('user', JSON.stringify(updatedUser));
+      const users = getUsersFromStorage();
+      const userIndex = users.findIndex(u => u.email === user.email);
+      
+      if (userIndex > -1) {
+          const originalPassword = users[userIndex].password;
+          users[userIndex] = { ...updatedUser, password: originalPassword };
+          saveUsersToStorage(users);
+      }
+
+      localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(updatedUser));
       setUser(updatedUser);
     }
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, signup, login, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
