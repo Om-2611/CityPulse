@@ -15,7 +15,11 @@ import { useLanguage } from '@/lib/i18n';
 import { formatDistanceToNow } from 'date-fns';
 import { Input } from '@/components/ui/input';
 
-type Update = GetCityUpdatesOutput['updates'][0] & { imageUrl?: string; sourceHostname?: string };
+type Update = GetCityUpdatesOutput['updates'][0] & { 
+    imageUrl?: string; 
+    sourceHostname?: string;
+    imageState?: 'loading' | 'loaded' | 'failed';
+};
 
 const REFRESH_INTERVAL = 25 * 60 * 1000; // 25 minutes
 
@@ -25,17 +29,23 @@ function UpdateSlide({ update, isActive }: { update: Update, isActive: boolean }
         <div className="relative w-full h-full text-white overflow-hidden rounded-xl shadow-2xl flex flex-col justify-end">
              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent z-10" />
             
-            {isActive && update.imageUrl ? (
+            {update.imageUrl ? (
                 <Image
                     src={update.imageUrl}
                     alt={update.title}
                     fill
                     sizes="100vw"
                     className="object-cover"
-                    priority
+                    priority={isActive}
                 />
             ) : (
                 <div className="w-full h-full bg-secondary" />
+            )}
+            
+            {isActive && update.imageState === 'loading' && (
+                <div className="absolute inset-0 bg-black/30 flex items-center justify-center z-20">
+                    <Loader2 className="h-10 w-10 animate-spin text-white" />
+                </div>
             )}
 
             <div className="relative z-20 p-6 md:p-8 space-y-4">
@@ -96,10 +106,15 @@ export function UpdatesFeed() {
                 setUpdates(updatesWithHostnames);
                 // Pre-load first image
                 if (updatesWithHostnames[0]) {
-                     getEventImage({ title: updatesWithHostnames[0].title, dataAiHint: updatesWithHostnames[0].dataAiHint }).then(imageResponse => {
-                        if (imageResponse.imageUrl) {
-                            setUpdates(prev => prev.map(u => u.id === updatesWithHostnames[0].id ? { ...u, imageUrl: imageResponse.imageUrl } : u));
-                        }
+                     const firstUpdate = updatesWithHostnames[0];
+                     setUpdates(prev => prev.map(u => u.id === firstUpdate.id ? { ...u, imageState: 'loading' } : u));
+                     getEventImage({ title: firstUpdate.title, dataAiHint: firstUpdate.dataAiHint }).then(imageResponse => {
+                        setUpdates(prev => prev.map(u => {
+                            if (u.id === firstUpdate.id) {
+                                return { ...u, imageUrl: imageResponse.imageUrl, imageState: imageResponse.imageUrl ? 'loaded' : 'failed' };
+                            }
+                            return u;
+                        }));
                     });
                 }
             } else {
@@ -184,11 +199,15 @@ export function UpdatesFeed() {
             setCurrent(newCurrent);
             const nextUpdate = updates[newCurrent];
 
-            if (nextUpdate && !nextUpdate.imageUrl) {
-                 getEventImage({ title: nextUpdate.title, dataAiHint: nextUpdate.dataAiHint }).then(imageResponse => {
-                    if (imageResponse.imageUrl) {
-                        setUpdates(prev => prev.map(u => u.id === nextUpdate.id ? { ...u, imageUrl: imageResponse.imageUrl } : u));
-                    }
+            if (nextUpdate && !nextUpdate.imageState) {
+                setUpdates(prev => prev.map(u => u.id === nextUpdate.id ? { ...u, imageState: 'loading' } : u));
+                getEventImage({ title: nextUpdate.title, dataAiHint: nextUpdate.dataAiHint }).then(imageResponse => {
+                    setUpdates(prev => prev.map(u => {
+                        if (u.id === nextUpdate.id) {
+                            return { ...u, imageUrl: imageResponse.imageUrl, imageState: imageResponse.imageUrl ? 'loaded' : 'failed' };
+                        }
+                        return u;
+                    }));
                 });
             }
         };
