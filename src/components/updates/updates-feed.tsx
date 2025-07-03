@@ -23,10 +23,11 @@ import { useLanguage } from '@/lib/i18n';
 type Update = GetCityUpdatesOutput['updates'][0];
 
 const categoryColorMap: { [key: string]: "default" | "secondary" | "destructive" | "outline" } = {
+    'Traffic': 'destructive',
+    'Civic Issue': 'secondary',
     'Public Transport': 'default',
-    'Environment': 'secondary',
     'Community Event': 'outline',
-    'Infrastructure': 'default',
+    'Weather Alert': 'default',
     'Other': 'secondary',
 };
 
