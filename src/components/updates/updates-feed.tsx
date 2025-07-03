@@ -10,7 +10,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Lightbulb, CheckCircle, Search, MapPin, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import Image from 'next/image';
 import {
   Dialog,
   DialogContent,
@@ -72,13 +71,10 @@ function UpdateDetailDialog({ update, isOpen, onOpenChange }: { update: Update |
             <DialogContent className="max-w-3xl p-0">
                 <ScrollArea className="max-h-[90vh]">
                     <div className="relative h-72 w-full">
-                        <Image
+                        <img
                             src={update.imageUrl || placeholderImg}
                             alt={update.title}
-                            fill
-                            sizes="800px"
-                            style={{ objectFit: 'cover' }}
-                            className="rounded-t-lg"
+                            className="w-full h-full object-cover rounded-t-lg"
                             data-ai-hint={update.dataAiHint}
                         />
                     </div>
@@ -119,15 +115,12 @@ function UpdateDetailDialog({ update, isOpen, onOpenChange }: { update: Update |
 
 function UpdateCard({ update, onClick }: { update: Update, onClick: () => void }) {
     return (
-        <Card onClick={onClick} className="w-full overflow-hidden cursor-pointer hover:shadow-xl transition-shadow duration-300">
+        <Card onClick={onClick} className="w-full overflow-hidden cursor-pointer hover:shadow-xl transition-shadow duration-300 group">
             <div className="relative h-56 w-full">
-                <Image
+                <img
                     src={update.imageUrl || `https://placehold.co/600x400.png`}
                     alt={update.title}
-                    fill
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                    style={{ objectFit: 'cover' }}
-                    className="transition-transform duration-300 group-hover:scale-105"
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                     data-ai-hint={update.dataAiHint}
                 />
             </div>
