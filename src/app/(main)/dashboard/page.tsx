@@ -45,9 +45,9 @@ async function EventCard({ event }: { event: (typeof mockEvents)[0] }) {
   const aiSummary = await summarizeEventReport(aiInput);
 
   return (
-    <Card className="hover:shadow-lg transition-shadow overflow-hidden">
+    <Card className="hover:shadow-lg transition-shadow overflow-hidden flex flex-col">
       {event.thumbnail && <Image src={event.thumbnail} alt={event.eventCategory} width={400} height={200} className="w-full object-cover" data-ai-hint={event.dataAiHint} />}
-      <div className="p-6">
+      <div className="p-6 flex flex-col flex-grow">
         <CardTitle className="pb-2">{event.eventCategory} at {event.location}</CardTitle>
         <CardDescription>{new Date(event.timestamp).toLocaleString()}</CardDescription>
         
@@ -63,7 +63,7 @@ async function EventCard({ event }: { event: (typeof mockEvents)[0] }) {
             </ul>
         </div>
 
-        <div className="mt-4">
+        <div className="mt-auto pt-4">
             <h4 className="font-semibold text-foreground mb-2 flex items-center"><CheckCircle className="w-4 h-4 mr-2 text-primary"/>Suggested Actions</h4>
             <div className="flex flex-wrap gap-2">
                 {aiSummary.availableActions.map((action, index) => <Badge key={index} variant="secondary">{action}</Badge>)}
@@ -98,23 +98,13 @@ export default function Dashboard() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        <div className="lg:col-span-2">
-          <h2 className="text-2xl font-bold mb-4 font-headline">Live Event Map</h2>
-          <Card className="w-full h-[600px] flex items-center justify-center bg-muted">
-            {/* Placeholder for Google Map */}
-            <Image src="https://placehold.co/800x600.png" alt="Map of Bengaluru with event pins" width={800} height={600} className="object-cover w-full h-full rounded-lg" data-ai-hint="city map" />
-          </Card>
+      <div>
+        <h2 className="text-3xl font-bold tracking-tight mb-6 font-headline">Real-time Event Feed</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {mockEvents.map((event) => (
+            <EventCard key={event.id} event={event} />
+          ))}
         </div>
-
-        <aside className="lg:sticky lg:top-20">
-          <h2 className="text-2xl font-bold mb-4 font-headline">Real-time Event Feed</h2>
-          <div className="space-y-6 max-h-[600px] overflow-y-auto pr-2 rounded-lg">
-            {mockEvents.map((event) => (
-              <EventCard key={event.id} event={event} />
-            ))}
-          </div>
-        </aside>
       </div>
     </div>
   );
