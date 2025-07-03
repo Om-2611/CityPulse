@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { getCityUpdates, GetCityUpdatesOutput } from '@/ai/flows/get-city-updates';
@@ -75,6 +76,8 @@ export function UpdatesFeed() {
     const [searchQuery, setSearchQuery] = useState('');
     const { toast } = useToast();
     const { t, languageName } = useLanguage();
+    const searchParams = useSearchParams();
+    const router = useRouter();
 
     const fetchUpdates = useCallback(async (params: { location?: string, coordinates?: { lat: number, lon: number } }) => {
         setIsLoading(true);
@@ -128,7 +131,7 @@ export function UpdatesFeed() {
         e.preventDefault();
         const trimmedQuery = searchQuery.trim();
         if (trimmedQuery) {
-            fetchUpdates({ location: trimmedQuery });
+            router.push(`/updates?q=${encodeURIComponent(trimmedQuery)}`);
         } else {
             toast({
                 title: t('invalidSearch'),
@@ -136,7 +139,7 @@ export function UpdatesFeed() {
                 variant: 'destructive'
             });
         }
-    }, [searchQuery, fetchUpdates, t, toast]);
+    }, [searchQuery, router, t, toast]);
 
     const handleLocationError = useCallback(() => {
         toast({ title: t('locationAccessDenied'), description: t('showingDefault') });
@@ -145,44 +148,52 @@ export function UpdatesFeed() {
 
     const manualRefresh = useCallback(() => {
         toast({ title: "Refreshing feed...", description: "Fetching the latest updates for you." });
-        setStatusMessage(t('requestingLocation'));
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(
-                (position) => {
-                    fetchUpdates({
-                        coordinates: { lat: position.coords.latitude, lon: position.coords.longitude },
-                    });
-                },
-                () => {
-                    toast({ title: t('locationAccessDenied'), description: t('showingDefault') });
-                    fetchUpdates({ location: 'Bengaluru' });
-                }
-            );
+        const query = searchParams.get('q');
+        if (query) {
+            fetchUpdates({ location: query });
         } else {
-             handleLocationError();
+            setStatusMessage(t('requestingLocation'));
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        fetchUpdates({
+                            coordinates: { lat: position.coords.latitude, lon: position.coords.longitude },
+                        });
+                    },
+                    handleLocationError
+                );
+            } else {
+                 handleLocationError();
+            }
         }
-    }, [fetchUpdates, handleLocationError, t, toast]);
+    }, [searchParams, fetchUpdates, handleLocationError, t, toast]);
 
 
     useEffect(() => {
-        setStatusMessage(t('requestingLocation'));
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(
-                (position) => {
-                    fetchUpdates({
-                        coordinates: { lat: position.coords.latitude, lon: position.coords.longitude },
-                    });
-                },
-                handleLocationError
-            );
+        const queryFromUrl = searchParams.get('q');
+        if (queryFromUrl) {
+            setSearchQuery(queryFromUrl);
+            fetchUpdates({ location: queryFromUrl });
         } else {
-            handleLocationError();
+            setStatusMessage(t('requestingLocation'));
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        fetchUpdates({
+                            coordinates: { lat: position.coords.latitude, lon: position.coords.longitude },
+                        });
+                    },
+                    handleLocationError
+                );
+            } else {
+                handleLocationError();
+            }
         }
 
         const intervalId = setInterval(manualRefresh, REFRESH_INTERVAL);
 
         return () => clearInterval(intervalId);
-    }, [fetchUpdates, handleLocationError, manualRefresh]);
+    }, [searchParams, fetchUpdates, handleLocationError, manualRefresh, t]);
 
 
     const showStatus = isLoading || updates.length === 0;
