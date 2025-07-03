@@ -21,9 +21,8 @@ const SummarizeEventReportInputSchema = z.object({
 export type SummarizeEventReportInput = z.infer<typeof SummarizeEventReportInputSchema>;
 
 const SummarizeEventReportOutputSchema = z.object({
-  summary: z.string().describe('A concise summary of the event report.'),
-  keyFacts: z.array(z.string()).describe('A list of the most important facts from the report.'),
-  availableActions: z.array(z.string()).describe('Suggested actions related to the event.'),
+  summary: z.string().describe('A detailed summary of the event.'),
+  resolutionSteps: z.array(z.string()).describe('A list of actions being taken by authorities to resolve the issue.'),
 });
 
 export type SummarizeEventReportOutput = z.infer<typeof SummarizeEventReportOutputSchema>;
@@ -36,30 +35,19 @@ const summarizeEventReportPrompt = ai.definePrompt({
   name: 'summarizeEventReportPrompt',
   input: {schema: SummarizeEventReportInputSchema},
   output: {schema: SummarizeEventReportOutputSchema},
-  prompt: `You are an AI assistant helping citizens understand urban events.
+  prompt: `You are an AI assistant for CitySense. Your task is to provide a detailed analysis of a reported city event.
 
-  Given the following event report, provide a concise summary, identify key facts, and suggest available actions.
+  Event Information:
+  - Category: {{{eventCategory}}}
+  - Location: {{{location}}}
+  - Timestamp: {{{timestamp}}}
+  - Initial Report: {{{reportText}}}
 
-  Event Category: {{{eventCategory}}}
-  Location: {{{location}}}
-  Timestamp: {{{timestamp}}}
-  Report: {{{reportText}}}
+  Your Tasks:
+  1.  **Generate a Detailed Summary**: Expand on the initial report to create a comprehensive summary that gives the user a full picture of what happened.
+  2.  **Outline Resolution Steps**: Describe the specific actions being taken by the responsible government agency or authority to address and resolve the issue. If no actions are mentioned in the report, propose 2-3 realistic, practical steps they would likely take based on the event type.
 
-  Summary Guidelines:
-  - Be brief and informative.
-  - Focus on the most important details.
-
-  Key Facts Guidelines:
-  - List the most critical facts from the report.
-
-  Available Actions Guidelines:
-  - Suggest relevant actions that a citizen might take in response to the event.
-  - Be specific and practical.
-
-  Output:
-  - Summary: (Concise summary of the event)
-  - Key Facts: (List of key facts)
-  - Available Actions: (List of available actions)
+  Provide the output in the specified JSON format.
 `,
 });
 

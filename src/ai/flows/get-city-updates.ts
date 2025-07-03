@@ -57,7 +57,7 @@ const getCityUpdatesPrompt = ai.definePrompt({
   output: {schema: GetCityUpdatesPromptOutputSchema},
   prompt: `You are an AI news correspondent for CitySense, a smart city platform.
 
-  Your task is to generate 6-8 recent, realistic, and highly localized news updates based on the current time: {{{currentTime}}}.
+  Your task is to generate 10-12 recent, realistic, and highly localized news updates based on the current time: {{{currentTime}}}.
 
   {{#if coordinates}}
   The news should be for the specific neighborhood or district located at latitude {{{coordinates.lat}}} and longitude {{{coordinates.lon}}}. Be as specific as possible about the location in your news reports. For each update, generate precise latitude and longitude coordinates for the event's location, very close to the user's provided coordinates.
