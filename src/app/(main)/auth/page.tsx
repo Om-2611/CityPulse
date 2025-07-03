@@ -55,10 +55,11 @@ const TwitterIcon = (props: SVGProps<SVGSVGElement>) => (
 
 
 export default function AuthPage() {
-    const { signup, login } = useAuth();
+    const { signup, login, signInWithGoogle, signInWithFacebook, signInWithTwitter } = useAuth();
     const { t } = useLanguage();
     const { toast } = useToast();
     const [isLoading, setIsLoading] = useState(false);
+    const [isSocialLoading, setIsSocialLoading] = useState<string | null>(null);
     const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
 
     const signUpForm = useForm<SignUpFormValues>({
@@ -93,8 +94,24 @@ export default function AuthPage() {
         setIsLoading(false);
     };
     
+    const handleSocialSignIn = async (provider: 'google' | 'facebook' | 'twitter') => {
+        setIsSocialLoading(provider);
+        let result;
+        if (provider === 'google') result = await signInWithGoogle();
+        if (provider === 'facebook') result = await signInWithFacebook();
+        if (provider === 'twitter') result = await signInWithTwitter();
+    
+        if (result?.success) {
+            toast({ title: t('signInSuccessTitle'), description: t('signInSuccessDesc') });
+        } else if (result) {
+            toast({ title: t('auth.errorTitle'), description: t(result.messageKey), variant: 'destructive' });
+        }
+        setIsSocialLoading(null);
+    };
+
     const form = authMode === 'signin' ? signInForm : signUpForm;
     const onSubmit = authMode === 'signin' ? handleSignIn : handleSignUp;
+    const anyLoading = isLoading || !!isSocialLoading;
 
     return (
         <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-4 font-body">
@@ -127,17 +144,26 @@ export default function AuthPage() {
                             <h3 className="text-2xl font-bold mb-2">{authMode === 'signin' ? 'Sign In' : 'Sign Up'}</h3>
                             <p className="text-sm">
                                 {authMode === 'signin' ? "Don't have an account?" : 'Already have an account?'}
-                                <Button variant="link" onClick={() => setAuthMode(authMode === 'signin' ? 'signup' : 'signin')} className="text-accent font-bold p-1">
+                                <Button variant="link" onClick={() => setAuthMode(authMode === 'signin' ? 'signup' : 'signin')} className="text-accent font-bold p-1" disabled={anyLoading}>
                                     {authMode === 'signin' ? 'Sign up' : 'Sign in'}
                                 </Button>
                             </p>
                         </div>
                         
-                        {/* Social Buttons (Visual Only) */}
+                        {/* Social Buttons */}
                         <div className="space-y-3 mb-6">
-                            <Button variant="outline" className="w-full"><GoogleIcon className="w-4 h-4 mr-2" /> Sign in with Google</Button>
-                            <Button variant="outline" className="w-full"><FacebookIcon className="w-4 h-4 mr-2" /> Sign in with Facebook</Button>
-                            <Button variant="outline" className="w-full"><TwitterIcon className="w-4 h-4 mr-2" /> Sign in with Twitter</Button>
+                            <Button variant="outline" className="w-full" onClick={() => handleSocialSignIn('google')} disabled={anyLoading}>
+                                {isSocialLoading === 'google' ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <GoogleIcon className="w-4 h-4 mr-2" />}
+                                 Sign in with Google
+                            </Button>
+                            <Button variant="outline" className="w-full" onClick={() => handleSocialSignIn('facebook')} disabled={anyLoading}>
+                                {isSocialLoading === 'facebook' ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <FacebookIcon className="w-4 h-4 mr-2" />}
+                                Sign in with Facebook
+                            </Button>
+                            <Button variant="outline" className="w-full" onClick={() => handleSocialSignIn('twitter')} disabled={anyLoading}>
+                                {isSocialLoading === 'twitter' ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <TwitterIcon className="w-4 h-4 mr-2" />}
+                                Sign in with Twitter
+                            </Button>
                         </div>
 
                         <div className="relative my-4">
@@ -154,25 +180,25 @@ export default function AuthPage() {
                             {authMode === 'signup' && (
                                 <div className="space-y-1">
                                     <Label htmlFor="name">Name</Label>
-                                    <Input id="name" {...signUpForm.register('name')} />
+                                    <Input id="name" {...signUpForm.register('name')} disabled={anyLoading} />
                                     {signUpForm.formState.errors.name && <p className="text-sm text-destructive">{signUpForm.formState.errors.name.message}</p>}
                                 </div>
                             )}
                             <div className="space-y-1">
                                 <Label htmlFor="email">Email</Label>
-                                <Input id="email" type="email" {...form.register('email')} />
+                                <Input id="email" type="email" {...form.register('email')} disabled={anyLoading}/>
                                 {(form.formState.errors.email) && (
                                     <p className="text-sm text-destructive">{form.formState.errors.email.message}</p>
                                 )}
                             </div>
                             <div className="space-y-1">
                                 <Label htmlFor="password">Password</Label>
-                                <Input id="password" type="password" {...form.register('password')} />
+                                <Input id="password" type="password" {...form.register('password')} disabled={anyLoading}/>
                                 {(form.formState.errors.password) && (
                                     <p className="text-sm text-destructive">{form.formState.errors.password.message}</p>
                                 )}
                             </div>
-                            <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground" disabled={isLoading}>
+                            <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground" disabled={anyLoading}>
                                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                                 {authMode === 'signin' ? 'Sign In' : 'Create account'}
                             </Button>
