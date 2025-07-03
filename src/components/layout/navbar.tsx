@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Cpu, Menu, X } from "lucide-react";
+import { Cpu, Menu, X, Search, ChevronDown } from "lucide-react";
 import { useState } from "react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 const navLinks = [
-  { href: "/", label: "Home" },
+  { href: "/", label: "Dashboard" },
   { href: "/updates", label: "Updates" },
   { href: "/report", label: "Report" },
   { href: "/about", label: "About" },
@@ -21,43 +22,44 @@ export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container flex h-14 items-center">
-        <div className="mr-4 flex items-center">
+    <header className="sticky top-0 z-50 w-full border-b bg-card">
+      <div className="container flex h-16 items-center">
+        <div className="mr-6 flex items-center">
           <Link href="/" className="flex items-center space-x-2">
             <Cpu className="h-6 w-6 text-primary" />
-            <span className="font-bold">CitySense</span>
+            <span className="font-bold text-lg">CityPulse</span>
           </Link>
         </div>
-        <nav className="hidden items-center space-x-6 text-sm font-medium md:flex">
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={cn(
-                "transition-colors hover:text-foreground/80",
-                pathname === link.href ? "text-foreground" : "text-foreground/60"
-              )}
+        
+        <div className="flex-1 flex justify-center">
+          <div className="relative w-full max-w-lg">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Input 
+              placeholder="Search area, event, or keyword..."
+              className="pl-10 bg-secondary focus:bg-background"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-1 items-center justify-end space-x-4">
+            <Button variant="ghost" size="sm">
+                EN <ChevronDown className="h-4 w-4 ml-1" />
+            </Button>
+            <Button variant="outline" size="sm">Sign In</Button>
+            <ThemeToggle />
+            <Button
+                variant="ghost"
+                size="icon"
+                className="md:hidden"
+                onClick={() => setIsOpen(!isOpen)}
             >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="flex flex-1 items-center justify-end space-x-2">
-          <ThemeToggle />
-          <Button
-            variant="ghost"
-            size="icon"
-            className="md:hidden"
-            onClick={() => setIsOpen(!isOpen)}
-          >
-            {isOpen ? <X /> : <Menu />}
-            <span className="sr-only">Toggle Menu</span>
-          </Button>
+                {isOpen ? <X /> : <Menu />}
+                <span className="sr-only">Toggle Menu</span>
+            </Button>
         </div>
       </div>
-      {isOpen && (
-        <div className="md:hidden">
+       {isOpen && (
+        <div className="md:hidden bg-card border-t">
           <div className="flex flex-col items-start space-y-2 p-4">
             {navLinks.map((link) => (
               <Link
