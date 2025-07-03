@@ -60,12 +60,42 @@ export default function AuthPage() {
 
   const handleSignIn = (data: SignInFormValues) => {
     setIsLoading(true);
-    // Simulate API call and successful login
+    // Simulate API call and credential verification
     setTimeout(() => {
-      // In a real app, you'd verify credentials. Here, we'll log in a mock user.
-      login({ name: 'Jane Doe', email: data.email });
-      toast({ title: t('signInSuccessTitle'), description: t('signInSuccessDesc') });
-      setIsLoading(false);
+      try {
+        const storedUserString = localStorage.getItem('user');
+        if (storedUserString && storedUserString !== 'undefined') {
+          const storedUser = JSON.parse(storedUserString);
+          // In a real app, you'd also verify the password.
+          // For this simulation, we'll just check if an account exists with this email.
+          if (storedUser.email === data.email) {
+            login({ name: storedUser.name, email: data.email });
+            toast({ title: t('signInSuccessTitle'), description: t('signInSuccessDesc') });
+          } else {
+            toast({
+              title: t('userNotFoundTitle'),
+              description: t('userNotFoundDescSignup'),
+              variant: 'destructive',
+            });
+          }
+        } else {
+          // No user has ever signed up/in on this browser.
+          toast({
+            title: t('userNotFoundTitle'),
+            description: t('userNotFoundDescGeneric'),
+            variant: 'destructive',
+          });
+        }
+      } catch (error) {
+        console.error("Failed to process sign in:", error);
+        toast({
+          title: t('error'),
+          description: t('signInErrorDesc'),
+          variant: 'destructive',
+        });
+      } finally {
+        setIsLoading(false);
+      }
     }, 1500);
   };
 
