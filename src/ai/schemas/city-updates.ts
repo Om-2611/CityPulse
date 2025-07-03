@@ -28,7 +28,7 @@ export const GetCityUpdatesInputSchema = z.object({
 });
 
 export const GetCityUpdatesOutputSchema = z.object({
-  updates: z.array(NewsUpdateSchema),
+  updates: z.array(NewsUpdateSchema).min(15).max(20).describe('An array of 15 to 20 news updates.'),
 });
 
 export type GetCityUpdatesInput = z.infer<typeof GetCityUpdatesInputSchema>;
