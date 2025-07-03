@@ -13,8 +13,8 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 const navLinks = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/updates", label: "Updates" },
-  { href: "/report", label: "Report" },
-  { href: "/about", label: "About" },
+  { href: "/report", label: "Report Issue" },
+  { href: "/profile", label: "Profile" },
 ];
 
 export function Navbar() {
