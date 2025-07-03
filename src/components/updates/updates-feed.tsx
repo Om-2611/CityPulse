@@ -75,8 +75,9 @@ function UpdateDetailDialog({ update, isOpen, onOpenChange }: { update: Update |
                         <Image
                             src={update.imageUrl || placeholderImg}
                             alt={update.title}
-                            layout="fill"
-                            objectFit="cover"
+                            fill
+                            sizes="800px"
+                            style={{ objectFit: 'cover' }}
                             className="rounded-t-lg"
                             data-ai-hint={update.dataAiHint}
                         />
@@ -123,8 +124,9 @@ function UpdateCard({ update, onClick }: { update: Update, onClick: () => void }
                 <Image
                     src={update.imageUrl || `https://placehold.co/600x400.png`}
                     alt={update.title}
-                    layout="fill"
-                    objectFit="cover"
+                    fill
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    style={{ objectFit: 'cover' }}
                     className="transition-transform duration-300 group-hover:scale-105"
                     data-ai-hint={update.dataAiHint}
                 />

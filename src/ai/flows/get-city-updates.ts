@@ -89,7 +89,7 @@ const getCityUpdatesFlow = ai.defineFlow(
             try {
                 const {media} = await ai.generate({
                     model: 'googleai/gemini-2.0-flash-preview-image-generation',
-                    prompt: `Generate a realistic, news-style photograph for the following headline: "${update.title}". The image should be visually compelling and relevant to the topic of ${update.dataAiHint}. Do not include any text or logos in the image.`,
+                    prompt: `Generate a photorealistic, news-style image that directly illustrates the following event: "${update.title}". The scene should feel authentic and relevant to ${update.dataAiHint}. Avoid any text, watermarks, or logos in the image.`,
                     config: {
                         responseModalities: ['TEXT', 'IMAGE'],
                     },
