@@ -1,16 +1,15 @@
 'use client';
 
-import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { getCityUpdates, GetCityUpdatesOutput, GetCityUpdatesInput } from '@/ai/flows/get-city-updates';
+import { getCityUpdates, GetCityUpdatesOutput } from '@/ai/flows/get-city-updates';
 import { useToast } from "@/hooks/use-toast";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { summarizeEventReport, SummarizeEventReportOutput } from '@/ai/flows/summarize-event-report';
 import { Skeleton } from '@/components/ui/skeleton';
-import { AlertCircle, CheckCircle, Lightbulb } from 'lucide-react';
+import { AlertCircle, CheckCircle, Lightbulb, MapPin } from 'lucide-react';
 import MapComponent from '@/components/common/map';
+import { cn } from '@/lib/utils';
 
 const categoryColorMap: { [key: string]: "default" | "secondary" | "destructive" | "outline" } = {
     'Public Transport': 'default',
@@ -22,126 +21,102 @@ const categoryColorMap: { [key: string]: "default" | "secondary" | "destructive"
 
 type Update = GetCityUpdatesOutput['updates'][0];
 
-function UpdateDetail({ update }: { update: Update }) {
-  const [details, setDetails] = useState<SummarizeEventReportOutput | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const { toast } = useToast();
-
-  useEffect(() => {
-    if (!update) return;
-
-    const fetchDetails = async () => {
-      setIsLoading(true);
-      try {
-        const summary = await summarizeEventReport({
-          reportText: update.description,
-          eventCategory: update.category,
-          location: update.title, // Use title for location context
-          timestamp: update.timestamp,
-        });
-        setDetails(summary);
-      } catch (error) {
-        console.error("Failed to fetch event details:", error);
-        toast({
-          title: "Error",
-          description: "Could not fetch event details.",
-          variant: "destructive",
-        });
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchDetails();
-  }, [update, toast]);
-
-  if (!update) return null;
-
-  return (
-    <>
-      <DialogHeader>
-        <DialogTitle className="text-2xl">{update.title}</DialogTitle>
-        <DialogDescription>
-          {update.category} - {new Date(update.timestamp).toLocaleString()}
-        </DialogDescription>
-      </DialogHeader>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4 max-h-[70vh] overflow-y-auto pr-4">
-        <div className="space-y-4">
-          <Image
-            src={update.imageUrl || `https://placehold.co/600x400.png`}
-            alt={update.title}
-            width={600}
-            height={400}
-            className="w-full object-cover rounded-lg"
-            data-ai-hint={update.dataAiHint}
-          />
-          <div>
-            <h3 className="font-semibold text-lg mb-2">Location</h3>
-            <div className="aspect-video bg-muted rounded-lg">
-              {update.coordinates ? (
-                <MapComponent center={{ lat: update.coordinates.lat, lng: update.coordinates.lon }} />
-              ) : (
-                <div className="flex items-center justify-center h-full text-muted-foreground">
-                  Map data not available.
-                </div>
-              )}
+function UpdateCard({ update, isSelected, onClick }: { update: Update, isSelected: boolean, onClick: () => void }) {
+    return (
+        <div
+            onClick={onClick}
+            className={cn(
+                "p-4 border-b cursor-pointer hover:bg-muted/50",
+                isSelected ? "bg-muted border-l-4 border-primary" : "border-l-4 border-transparent"
+            )}
+        >
+            <div className="flex justify-between items-center mb-1">
+                <Badge variant={categoryColorMap[update.category] || 'default'} className="text-xs">{update.category}</Badge>
+                <p className="text-xs text-muted-foreground">{new Date(update.timestamp).toLocaleDateString()}</p>
             </div>
-          </div>
+            <h3 className="font-semibold">{update.title}</h3>
+            <p className="text-sm text-muted-foreground line-clamp-2">{update.description}</p>
         </div>
-        <div className="space-y-4">
-          {isLoading ? (
-            <div className="space-y-6">
-                <div>
-                    <Skeleton className="h-6 w-1/3 mb-2" />
-                    <Skeleton className="h-20 w-full" />
-                </div>
-                 <div>
-                    <Skeleton className="h-6 w-1/3 mb-2" />
-                    <Skeleton className="h-16 w-full" />
-                </div>
-                <div>
-                    <Skeleton className="h-6 w-1/3 mb-2" />
-                    <Skeleton className="h-12 w-full" />
-                </div>
-            </div>
-          ) : (
-            details && (
-              <>
-                <div>
-                  <h4 className="font-semibold text-lg mb-2 flex items-center"><Lightbulb className="w-5 h-5 mr-2 text-primary"/>AI Summary</h4>
-                  <p className="text-sm text-muted-foreground">{details.summary}</p>
-                </div>
-                <div>
-                  <h4 className="font-semibold text-lg mb-2 flex items-center"><AlertCircle className="w-5 h-5 mr-2 text-primary"/>Key Facts</h4>
-                  <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
-                    {details.keyFacts.map((fact, index) => <li key={index}>{fact}</li>)}
-                  </ul>
-                </div>
-                <div>
-                  <h4 className="font-semibold text-lg mb-2 flex items-center"><CheckCircle className="w-5 h-5 mr-2 text-primary"/>Suggested Actions</h4>
-                  <div className="flex flex-wrap gap-2">
-                    {details.availableActions.map((action, index) => <Badge key={index} variant="secondary">{action}</Badge>)}
-                  </div>
-                </div>
-              </>
-            )
-          )}
-        </div>
-      </div>
-    </>
-  );
+    );
 }
 
+function InfoWindowContent({ update, summary, isLoading }: { update: Update, summary: SummarizeEventReportOutput | null, isLoading: boolean }) {
+    if (isLoading) {
+        return (
+            <div className="space-y-4 py-2">
+                <Skeleton className="h-5 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-16 w-full" />
+            </div>
+        );
+    }
+
+    if (!summary) {
+        return <div>Details not available.</div>;
+    }
+
+    return (
+        <div className="space-y-3">
+            <div className="space-y-1">
+                <h3 className="font-bold text-lg">{update.title}</h3>
+                <p className="text-sm text-muted-foreground">{update.category} - {new Date(update.timestamp).toLocaleString()}</p>
+            </div>
+            <div>
+              <h4 className="font-semibold text-base mb-1 flex items-center"><Lightbulb className="w-4 h-4 mr-2 text-primary"/>AI Summary</h4>
+              <p className="text-sm text-muted-foreground">{summary.summary}</p>
+            </div>
+            <div>
+              <h4 className="font-semibold text-base mb-1 flex items-center"><AlertCircle className="w-4 h-4 mr-2 text-primary"/>Key Facts</h4>
+              <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
+                {summary.keyFacts.map((fact, index) => <li key={index}>{fact}</li>)}
+              </ul>
+            </div>
+        </div>
+    );
+}
 
 export function UpdatesFeed() {
   const [displayLocation, setDisplayLocation] = useState<string | null>(null);
   const [updates, setUpdates] = useState<Update[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedUpdate, setSelectedUpdate] = useState<Update | null>(null);
+  const [summary, setSummary] = useState<SummarizeEventReportOutput | null>(null);
+  const [isSummaryLoading, setIsSummaryLoading] = useState(false);
   const { toast } = useToast();
 
+  const handleSelectUpdate = async (update: Update | null) => {
+    if (!update || selectedUpdate?.id === update.id) {
+        setSelectedUpdate(null);
+        setSummary(null);
+        return;
+    }
+
+    setSelectedUpdate(update);
+    setIsSummaryLoading(true);
+    setSummary(null);
+
+    try {
+        const summaryData = await summarizeEventReport({
+            reportText: update.description,
+            eventCategory: update.category,
+            location: update.title,
+            timestamp: update.timestamp,
+        });
+        setSummary(summaryData);
+    } catch (error) {
+        console.error("Failed to fetch event summary:", error);
+        toast({
+            title: "Error",
+            description: "Could not fetch event summary.",
+            variant: "destructive",
+        });
+    } finally {
+        setIsSummaryLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchUpdates = async (params: GetCityUpdatesInput) => {
+    const fetchUpdates = async (params: any) => {
       setIsLoading(true);
       setUpdates([]);
       try {
@@ -164,103 +139,85 @@ export function UpdatesFeed() {
         (position) => {
           setDisplayLocation('your current location');
           fetchUpdates({
-            coordinates: {
-              lat: position.coords.latitude,
-              lon: position.coords.longitude,
-            },
+            coordinates: { lat: position.coords.latitude, lon: position.coords.longitude },
             currentTime: new Date().toISOString(),
           });
         },
         () => {
-          toast({
-            title: "Location Access Denied",
-            description: "Showing default updates for Bengaluru.",
-          });
+          toast({ title: "Location Access Denied", description: "Showing default updates for Bengaluru." });
           setDisplayLocation('Bengaluru');
-          fetchUpdates({
-            location: 'Bengaluru',
-            currentTime: new Date().toISOString(),
-          });
+          fetchUpdates({ location: 'Bengaluru', currentTime: new Date().toISOString() });
         }
       );
     } else {
-        toast({
-            title: "Geolocation Not Supported",
-            description: "Showing default updates for Bengaluru.",
-        });
+        toast({ title: "Geolocation Not Supported", description: "Showing default updates for Bengaluru." });
         setDisplayLocation('Bengaluru');
-        fetchUpdates({
-            location: 'Bengaluru',
-            currentTime: new Date().toISOString(),
-        });
+        fetchUpdates({ location: 'Bengaluru', currentTime: new Date().toISOString() });
     }
   }, [toast]);
 
+  const mapCenter = updates.length > 0
+    ? { lat: updates[0].coordinates.lat, lng: updates[0].coordinates.lon }
+    : { lat: 12.9716, lng: 77.5946 }; // Default to Bengaluru
+
   return (
-    <div className="container mx-auto p-4 md:p-6 lg:p-8">
-      <div className="text-center mb-8">
-        <h1 className="text-4xl font-bold font-headline">City Updates & News</h1>
-        <p className="mt-2 text-lg text-muted-foreground">
-          {isLoading ? 'Fetching news...' : `Showing updates for ${displayLocation || 'your city'}.`}
-        </p>
-      </div>
-
-      {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {Array.from({ length: 8 }).map((_, index) => (
-                <Card key={index} className="flex flex-col animate-pulse">
-                    <div className="w-full bg-muted aspect-[16/10]"></div>
-                    <CardHeader>
-                        <div className="h-5 w-1/4 bg-muted rounded"></div>
-                        <div className="h-6 w-3/4 bg-muted rounded mt-2"></div>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="h-4 w-full bg-muted rounded"></div>
-                        <div className="h-4 w-5/6 bg-muted rounded mt-2"></div>
-                    </CardContent>
-                </Card>
-            ))}
+    <div className="flex flex-col h-[calc(100vh-4rem)]">
+        <div className="p-4 border-b">
+            <h1 className="text-2xl font-bold font-headline">City Events Search</h1>
+            <p className="text-muted-foreground">
+              {isLoading ? 'Fetching events...' : `Showing events for ${displayLocation || 'your city'}.`}
+            </p>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {updates.length > 0 ? (
-            updates.map((update) => (
-              <Card 
-                key={update.id} 
-                className="hover:shadow-lg transition-shadow overflow-hidden flex flex-col cursor-pointer"
-                onClick={() => setSelectedUpdate(update)}
-              >
-                <Image 
-                  src={update.imageUrl || `https://placehold.co/400x250.png`} 
-                  alt={update.title} 
-                  width={400} 
-                  height={250} 
-                  className="w-full object-cover aspect-[16/10]" 
-                  data-ai-hint={update.dataAiHint} 
-                />
-                <CardHeader>
-                  <div className="flex justify-between items-center mb-2">
-                     <Badge variant={categoryColorMap[update.category] || 'default'}>{update.category}</Badge>
-                     <CardDescription>{new Date(update.timestamp).toLocaleDateString()}</CardDescription>
-                  </div>
-                  <CardTitle>{update.title}</CardTitle>
-                </CardHeader>
-                <CardContent className="flex-grow">
-                  <p className="text-muted-foreground text-sm">{update.description}</p>
-                </CardContent>
-              </Card>
-            ))
-          ) : (
-            <p className="col-span-full text-center text-muted-foreground">No updates available for {displayLocation}. Please try again later.</p>
-          )}
-        </div>
-      )}
+        <div className="flex flex-1 overflow-hidden">
+            {/* Left Panel: Updates List */}
+            <div className="w-full md:w-1/2 lg:w-1/3 border-r overflow-y-auto">
+                {isLoading ? (
+                    <div className="p-4 space-y-4">
+                        {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-20 w-full" />)}
+                    </div>
+                ) : (
+                    updates.length > 0 ? (
+                        updates.map((update) => (
+                            <UpdateCard
+                                key={update.id}
+                                update={update}
+                                isSelected={selectedUpdate?.id === update.id}
+                                onClick={() => handleSelectUpdate(update)}
+                            />
+                        ))
+                    ) : (
+                       <div className="p-4 text-center text-muted-foreground">No updates available.</div>
+                    )
+                )}
+            </div>
 
-      <Dialog open={!!selectedUpdate} onOpenChange={(isOpen) => !isOpen && setSelectedUpdate(null)}>
-        <DialogContent className="max-w-3xl">
-          {selectedUpdate && <UpdateDetail update={selectedUpdate} />}
-        </DialogContent>
-      </Dialog>
+            {/* Right Panel: Map */}
+            <div className="hidden md:block md:w-1/2 lg:w-2/3">
+                <MapComponent
+                    center={mapCenter}
+                    markers={updates.map(u => ({
+                        id: u.id,
+                        lat: u.coordinates.lat,
+                        lng: u.coordinates.lon,
+                        title: u.title,
+                    }))}
+                    activeMarkerId={selectedUpdate?.id || null}
+                    onMarkerClick={(markerId) => {
+                        const update = updates.find(u => u.id === markerId);
+                        if (update) handleSelectUpdate(update);
+                    }}
+                    onInfoWindowClose={() => handleSelectUpdate(null)}
+                >
+                    {selectedUpdate && (
+                        <InfoWindowContent 
+                            update={selectedUpdate}
+                            summary={summary}
+                            isLoading={isSummaryLoading}
+                        />
+                    )}
+                </MapComponent>
+            </div>
+        </div>
     </div>
   );
 }

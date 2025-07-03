@@ -1,22 +1,18 @@
 'use client';
 
-import { useState } from 'react';
 import { GoogleMap, useJsApiLoader, Marker, InfoWindow } from '@react-google-maps/api';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Button } from '../ui/button';
-import Link from 'next/link';
 
 const containerStyle = {
   width: '100%',
   height: '100%',
 };
 
-interface MapMarker {
+export interface MapMarker {
+  id: string;
   lat: number;
   lng: number;
   title: string;
-  description: string;
-  category: string;
 }
 
 interface MapProps {
@@ -25,20 +21,20 @@ interface MapProps {
     lng: number;
   };
   markers: MapMarker[];
+  activeMarkerId: string | null;
+  onMarkerClick: (markerId: string) => void;
+  onInfoWindowClose: () => void;
+  children?: React.ReactNode;
 }
 
-function MapComponent({ center, markers }: MapProps) {
+function MapComponent({ center, markers, activeMarkerId, onMarkerClick, onInfoWindowClose, children }: MapProps) {
   const { isLoaded, loadError } = useJsApiLoader({
     id: 'google-map-script',
     googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY!,
   });
 
-  const [activeMarker, setActiveMarker] = useState<MapMarker | null>(null);
+  const activeMarker = activeMarkerId ? markers.find(m => m.id === activeMarkerId) : null;
 
-  const handleMarkerClick = (marker: MapMarker) => {
-    setActiveMarker(marker);
-  };
-  
   if (loadError) {
     return <div className="flex items-center justify-center h-full text-sm text-destructive-foreground bg-destructive/80 rounded-lg">Map could not be loaded. Check API key.</div>;
   }
@@ -96,16 +92,16 @@ function MapComponent({ center, markers }: MapProps) {
         ]
       }}
     >
-      {markers.map((marker, index) => (
+      {markers.map((marker) => (
         <Marker
-          key={index}
+          key={marker.id}
           position={{ lat: marker.lat, lng: marker.lng }}
-          onClick={() => handleMarkerClick(marker)}
+          onClick={() => onMarkerClick(marker.id)}
           icon={{
             path: window.google.maps.SymbolPath.CIRCLE,
-            scale: 8,
-            fillColor: "#ef4444",
-            fillOpacity: 0.8,
+            scale: activeMarker?.id === marker.id ? 10 : 7,
+            fillColor: activeMarker?.id === marker.id ? "hsl(var(--primary))" : "#ef4444",
+            fillOpacity: 0.9,
             strokeWeight: 2,
             strokeColor: "#ffffff"
           }}
@@ -114,15 +110,11 @@ function MapComponent({ center, markers }: MapProps) {
       {activeMarker && (
         <InfoWindow
           position={{ lat: activeMarker.lat, lng: activeMarker.lng }}
-          onCloseClick={() => setActiveMarker(null)}
-          options={{ pixelOffset: new window.google.maps.Size(0, -30) }}
+          onCloseClick={onInfoWindowClose}
+          options={{ pixelOffset: new window.google.maps.Size(0, -35) }}
         >
-          <div className="p-1 max-w-xs">
-            <h4 className="font-bold text-md mb-1">{activeMarker.title}</h4>
-            <p className="text-sm text-muted-foreground mb-2">{activeMarker.description}</p>
-             <Button asChild size="sm" variant="link" className="p-0 h-auto">
-                <Link href="/updates">Tell me more</Link>
-             </Button>
+          <div className="p-1 max-w-sm">
+            {children}
           </div>
         </InfoWindow>
       )}
