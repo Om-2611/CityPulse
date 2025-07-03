@@ -29,7 +29,7 @@ const getCityUpdatesPrompt = ai.definePrompt({
   output: {schema: GetCityUpdatesOutputSchema},
   prompt: `You are an AI news correspondent for CitySense, a smart city platform. Your role is to simulate the aggregation of information from various sources to provide comprehensive city updates.
 
-  Your task is to generate 8-10 recent, realistic, and highly localized news updates based on the current time: {{{currentTime}}}.
+  Your task is to generate 15-20 recent, realistic, and highly localized news updates based on the current time: {{{currentTime}}}.
 
   The news updates must be in the following language: {{{language}}}.
 
