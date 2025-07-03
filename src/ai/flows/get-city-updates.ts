@@ -25,7 +25,7 @@ export type { GetCityUpdatesInput, GetCityUpdatesOutput };
 // This allows the AI to return partial results without causing a hard validation error.
 const LooseNewsUpdateSchema = NewsUpdateSchema.deepPartial();
 const LooseGetCityUpdatesOutputSchema = z.object({
-    updates: z.array(LooseNewsUpdateSchema).describe('An array of 15 to 20 news updates.'),
+    updates: z.array(LooseNewsUpdateSchema).describe('An array of realistic news updates.'),
 });
 
 
@@ -78,18 +78,24 @@ const getCityUpdatesFlow = ai.defineFlow(
     outputSchema: GetCityUpdatesOutputSchema,
   },
   async input => {
-    const {output: looseOutput} = await getCityUpdatesPrompt(input);
-    
-    if (!looseOutput?.updates) {
-        return { updates: [] };
-    }
-    
-    // Filter out any incomplete updates returned by the model.
-    // This makes the flow more resilient to model errors.
-    const validUpdates = looseOutput.updates.filter(update => {
-        return NewsUpdateSchema.safeParse(update).success;
-    });
+    try {
+      const {output: looseOutput} = await getCityUpdatesPrompt(input);
+      
+      if (!looseOutput?.updates) {
+          return { updates: [] };
+      }
+      
+      // Filter out any incomplete updates returned by the model.
+      // This makes the flow more resilient to model errors.
+      const validUpdates = looseOutput.updates.filter(update => {
+          return NewsUpdateSchema.safeParse(update).success;
+      });
 
-    return { updates: validUpdates as GetCityUpdatesOutput['updates'] };
+      return { updates: validUpdates as GetCityUpdatesOutput['updates'] };
+    } catch (error) {
+      console.error("Error fetching city updates from AI:", error);
+      // Return an empty list of updates to prevent the app from crashing on service errors.
+      return { updates: [] };
+    }
   }
 );
