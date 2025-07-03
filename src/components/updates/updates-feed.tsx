@@ -51,7 +51,7 @@ function UpdateSlide({ update, isActive }: { update: Update, isActive: boolean }
                         <CardDescription className="text-white/90 text-base">{update.description}</CardDescription>
                          <Button asChild variant="link" className="text-accent p-0 mt-4">
                             <a href={update.sourceUrl} target="_blank" rel="noopener noreferrer">
-                                {t('viewSource', { hostname: update.sourceHostname })} <ExternalLink className="ml-2 h-4 w-4" />
+                                {t('viewSource')} ({update.sourceHostname}) <ExternalLink className="ml-2 h-4 w-4" />
                             </a>
                         </Button>
                     </CardContent>
@@ -229,7 +229,7 @@ export function UpdatesFeed() {
                     <Carousel setApi={setApi} className="w-full h-full" orientation="vertical">
                         <CarouselContent className="-mt-0 h-full">
                             {updates.map((update, index) => (
-                                <CarouselItem key={update.id} className="pt-0 basis-full">
+                                <CarouselItem key={`${update.id}-${index}`} className="pt-0 basis-full">
                                     <UpdateSlide update={update} isActive={index === current} />
                                 </CarouselItem>
                             ))}
