@@ -10,14 +10,24 @@
  */
 
 import {ai} from '@/ai/genkit';
+import { z } from 'genkit';
 import { 
     GetCityUpdatesInputSchema, 
     GetCityUpdatesOutputSchema, 
+    NewsUpdateSchema,
     type GetCityUpdatesInput, 
     type GetCityUpdatesOutput 
 } from '../schemas/city-updates';
 
 export type { GetCityUpdatesInput, GetCityUpdatesOutput };
+
+// Define a "loose" version of the schema for the prompt, where items can be incomplete.
+// This allows the AI to return partial results without causing a hard validation error.
+const LooseNewsUpdateSchema = NewsUpdateSchema.deepPartial();
+const LooseGetCityUpdatesOutputSchema = z.object({
+    updates: z.array(LooseNewsUpdateSchema).describe('An array of 15 to 20 news updates.'),
+});
+
 
 export async function getCityUpdates(input: GetCityUpdatesInput): Promise<GetCityUpdatesOutput> {
   return getCityUpdatesFlow(input);
@@ -26,7 +36,8 @@ export async function getCityUpdates(input: GetCityUpdatesInput): Promise<GetCit
 const getCityUpdatesPrompt = ai.definePrompt({
   name: 'getCityUpdatesPrompt',
   input: {schema: GetCityUpdatesInputSchema},
-  output: {schema: GetCityUpdatesOutputSchema},
+  // Use the loose schema here to avoid validation errors from the model
+  output: {schema: LooseGetCityUpdatesOutputSchema},
   prompt: `You are an AI assistant for CitySense, designed to simulate a real-time smart city news feed.
 Your task is to generate 15-20 diverse and realistic news updates for a specific location.
 
@@ -67,10 +78,18 @@ const getCityUpdatesFlow = ai.defineFlow(
     outputSchema: GetCityUpdatesOutputSchema,
   },
   async input => {
-    const {output} = await getCityUpdatesPrompt(input);
-    if (!output?.updates) {
+    const {output: looseOutput} = await getCityUpdatesPrompt(input);
+    
+    if (!looseOutput?.updates) {
         return { updates: [] };
     }
-    return output;
+    
+    // Filter out any incomplete updates returned by the model.
+    // This makes the flow more resilient to model errors.
+    const validUpdates = looseOutput.updates.filter(update => {
+        return NewsUpdateSchema.safeParse(update).success;
+    });
+
+    return { updates: validUpdates as GetCityUpdatesOutput['updates'] };
   }
 );
