@@ -9,18 +9,15 @@
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import {
+    GetEventImageInputSchema,
+    GetEventImageOutputSchema,
+    type GetEventImageInput,
+    type GetEventImageOutput
+} from '../schemas/event-image';
 
-const GetEventImageInputSchema = z.object({
-  title: z.string().describe('The title of the event for which to generate an image.'),
-  dataAiHint: z.string().describe('Keywords to guide the image generation process.'),
-});
-export type GetEventImageInput = z.infer<typeof GetEventImageInputSchema>;
+export type { GetEventImageInput, GetEventImageOutput };
 
-const GetEventImageOutputSchema = z.object({
-  imageUrl: z.string().describe('A data URI of the generated image.').optional(),
-});
-export type GetEventImageOutput = z.infer<typeof GetEventImageOutputSchema>;
 
 export async function getEventImage(input: GetEventImageInput): Promise<GetEventImageOutput> {
   return getEventImageFlow(input);
