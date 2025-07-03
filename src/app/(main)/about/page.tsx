@@ -5,10 +5,9 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { useLanguage } from "@/lib/i18n";
 
-const techStack = ["Next.js", "React", "Tailwind CSS", "Firebase", "Firestore", "Gemini AI", "Google Maps API"];
-
 export default function AboutPage() {
   const { t } = useLanguage();
+  const techStack = t('techStackList') as string[];
   return (
     <div className="container mx-auto p-4 md:p-6 lg:p-8">
       <div className="max-w-4xl mx-auto space-y-8">

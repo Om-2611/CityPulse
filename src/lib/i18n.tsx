@@ -132,6 +132,14 @@ const enTranslations: Translations = {
     english: "English",
     hindi: "Hindi",
     telugu: "Telugu",
+    refreshingFeedTitle: 'Refreshing Feed...',
+    refreshingFeedDesc: 'Fetching the latest updates for you.',
+    techStackList: ["Next.js", "React", "Tailwind CSS", "Firebase", "Firestore", "Gemini AI", "Google Maps API"],
+    status: {
+        pending: 'Pending',
+        approved: 'Approved',
+        flagged: 'Flagged',
+    },
 };
 
 const translations: { [key: string]: Translations } = {
@@ -230,6 +238,14 @@ const translations: { [key: string]: Translations } = {
     english: "अंग्रेज़ी",
     hindi: "हिंदी",
     telugu: "तेलुगू",
+    refreshingFeedTitle: 'फ़ीड रिफ़्रेश हो रहा है...',
+    refreshingFeedDesc: 'आपके लिए नवीनतम अपडेट लाए जा रहे हैं।',
+    techStackList: ["Next.js", "React", "Tailwind CSS", "Firebase", "Firestore", "Gemini AI", "Google Maps API"],
+    status: {
+        pending: 'लंबित',
+        approved: 'स्वीकृत',
+        flagged: 'फ़्लैग किया गया',
+    },
   },
   te: {
     dashboard: 'డాష్‌బోర్డ్',
@@ -325,6 +341,14 @@ const translations: { [key: string]: Translations } = {
     english: "ఆంగ్లము",
     hindi: "హిందీ",
     telugu: "తెలుగు",
+    refreshingFeedTitle: 'ఫీడ్‌ను రిఫ్రెష్ చేస్తోంది...',
+    refreshingFeedDesc: 'మీ కోసం తాజా అప్‌డేట్‌లను పొందుతోంది.',
+    techStackList: ["Next.js", "React", "Tailwind CSS", "Firebase", "Firestore", "Gemini AI", "Google Maps API"],
+    status: {
+        pending: 'పెండింగ్‌లో ఉంది',
+        approved: 'ఆమోదించబడింది',
+        flagged: 'ఫ్లాగ్ చేయబడింది',
+    },
   },
   // Add fallbacks for other languages. NOTE: This is a simplified approach.
   // In a real application, you would provide actual translations.

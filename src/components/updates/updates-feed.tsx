@@ -122,7 +122,7 @@ export function UpdatesFeed() {
     }, [toast, t, fetchUpdates]);
     
     const manualRefresh = useCallback(() => {
-        toast({ title: "Refreshing feed...", description: "Fetching the latest updates for you." });
+        toast({ title: t('refreshingFeedTitle'), description: t('refreshingFeedDesc') });
         const query = searchParams.get('q');
         if (query) {
             fetchUpdates({ location: query });

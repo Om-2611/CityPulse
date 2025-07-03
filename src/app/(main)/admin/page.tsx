@@ -31,7 +31,7 @@ const mockReports = [
         summary: 'Pothole causing traffic slowdown near MG Road metro.',
         category: 'Civic Issue',
         media: true,
-        status: 'Pending',
+        status: 'pending',
     },
     {
         id: 'rep002',
@@ -39,7 +39,7 @@ const mockReports = [
         summary: 'Abandoned vehicle on 100ft Road, Indiranagar.',
         category: 'Civic Issue',
         media: true,
-        status: 'Approved',
+        status: 'approved',
     },
     {
         id: 'rep003',
@@ -47,7 +47,7 @@ const mockReports = [
         summary: 'Street light not working in HSR Layout Sector 2.',
         category: 'Civic Issue',
         media: false,
-        status: 'Pending',
+        status: 'pending',
     },
     {
         id: 'rep004',
@@ -55,7 +55,7 @@ const mockReports = [
         summary: 'Illegal garbage dumping near Bellandur lake.',
         category: 'Civic Issue',
         media: true,
-        status: 'Flagged',
+        status: 'flagged',
     },
     {
         id: 'rep005',
@@ -63,14 +63,14 @@ const mockReports = [
         summary: 'Traffic signal at Marathahalli bridge is malfunctioning.',
         category: 'Traffic',
         media: false,
-        status: 'Approved',
+        status: 'approved',
     },
 ];
 
 const statusVariantMap: { [key: string]: "default" | "secondary" | "destructive" | "outline" } = {
-    'Pending': 'secondary',
-    'Approved': 'default',
-    'Flagged': 'destructive'
+    'pending': 'secondary',
+    'approved': 'default',
+    'flagged': 'destructive'
 };
 
 export default function AdminPage() {
@@ -101,7 +101,7 @@ export default function AdminPage() {
                                     <TableCell>{report.summary}</TableCell>
                                     <TableCell>{report.category}</TableCell>
                                     <TableCell>
-                                        <Badge variant={statusVariantMap[report.status]} className="capitalize">{report.status}</Badge>
+                                        <Badge variant={statusVariantMap[report.status]} className="capitalize">{t(`status.${report.status}`)}</Badge>
                                     </TableCell>
                                     <TableCell className="text-center">
                                         {report.media ? <Button variant="ghost" size="icon"><View className="h-5 w-5 text-muted-foreground" /></Button> : '-'}
