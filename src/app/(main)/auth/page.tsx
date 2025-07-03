@@ -114,14 +114,14 @@ export default function AuthPage() {
     const anyLoading = isLoading || !!isSocialLoading;
 
     return (
-        <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-4 font-body">
+        <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4 font-body">
             <header className="absolute top-0 left-0 w-full p-8">
                 <Link href="/" className="text-2xl font-bold tracking-tight">CitySense</Link>
             </header>
             <main className="w-full max-w-5xl">
                 <div className="grid md:grid-cols-2 rounded-lg shadow-2xl overflow-hidden bg-white">
                     {/* Left Column */}
-                    <div className="p-12 flex-col justify-center hidden md:flex">
+                    <div className="p-12 flex flex-col justify-center">
                          <h2 className="text-4xl font-serif font-bold mb-4">{authMode === 'signin' ? 'Welcome Back to the Future.' : 'Forge Your Urban Identity.'}</h2>
                         <p className="text-muted-foreground mb-8">
                             {authMode === 'signin' 
@@ -209,3 +209,5 @@ export default function AuthPage() {
         </div>
     );
 }
+
+    
