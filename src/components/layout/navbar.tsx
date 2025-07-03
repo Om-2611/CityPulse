@@ -16,11 +16,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useAuth } from "@/lib/auth";
 
 export function Navbar() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const { t, setLanguage, language } = useLanguage();
+  const { user, logout } = useAuth();
 
   const navLinks = [
     { href: "/updates", label: t("updates") },
@@ -79,14 +81,23 @@ export function Navbar() {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <Button asChild variant="ghost" size="icon" aria-label={t('profile')}>
-              <Link href="/profile">
-                <User className="h-5 w-5" />
-                <span className="sr-only">{t('profile')}</span>
-              </Link>
-            </Button>
+            {user && (
+              <Button asChild variant="ghost" size="icon" aria-label={t('profile')}>
+                <Link href="/profile">
+                  <User className="h-5 w-5" />
+                  <span className="sr-only">{t('profile')}</span>
+                </Link>
+              </Button>
+            )}
 
-            <Button variant="outline" size="sm">{t("signIn")}</Button>
+            {user ? (
+                <Button variant="outline" size="sm" onClick={logout}>{t("signOut")}</Button>
+            ) : (
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/auth">{t("signIn")}</Link>
+                </Button>
+            )}
+
             <ThemeToggle />
             <Button
                 variant="ghost"
