@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { getCityUpdates, GetCityUpdatesOutput, GetCityUpdatesInput } from '@/ai/flows/get-city-updates';
 import { useToast } from "@/hooks/use-toast";
 import { summarizeEventReport, SummarizeEventReportOutput } from '@/ai/flows/summarize-event-report';
+import { getEventImage } from '@/ai/flows/get-event-image';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Lightbulb, CheckCircle, Search, MapPin, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -20,7 +21,7 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useLanguage } from '@/lib/i18n';
 
-type Update = GetCityUpdatesOutput['updates'][0];
+type Update = GetCityUpdatesOutput['updates'][0] & { imageUrl?: string };
 
 const categoryColorMap: { [key: string]: "default" | "secondary" | "destructive" | "outline" } = {
     'Traffic': 'destructive',
@@ -33,39 +34,54 @@ const categoryColorMap: { [key: string]: "default" | "secondary" | "destructive"
 
 function UpdateDetailDialog({ update, isOpen, onOpenChange }: { update: Update | null, isOpen: boolean, onOpenChange: (open: boolean) => void }) {
     const [summary, setSummary] = useState<SummarizeEventReportOutput | null>(null);
+    const [imageUrl, setImageUrl] = useState<string | null | undefined>(null);
     const [isLoading, setIsLoading] = useState(false);
     const { toast } = useToast();
     const { t, languageName } = useLanguage();
 
     useEffect(() => {
-        if (isOpen && update && !summary) {
-            const fetchSummary = async () => {
+        if (isOpen && update) {
+            const fetchDetails = async () => {
                 setIsLoading(true);
+                setSummary(null);
+                setImageUrl(null);
+                
                 try {
-                    const summaryData = await summarizeEventReport({
+                    const summaryPromise = summarizeEventReport({
                         reportText: update.description,
                         eventCategory: update.category,
                         location: update.title,
                         timestamp: update.timestamp,
                         language: languageName,
                     });
+
+                    const imagePromise = getEventImage({
+                        title: update.title,
+                        dataAiHint: update.dataAiHint,
+                    });
+
+                    const [summaryData, imageData] = await Promise.all([summaryPromise, imagePromise]);
+
                     setSummary(summaryData);
+                    setImageUrl(imageData.imageUrl);
+
                 } catch (error) {
-                    console.error("Failed to fetch event summary:", error);
+                    console.error("Failed to fetch event details:", error);
                     toast({
                         title: t('error'),
-                        description: t('errorFetchSummary'),
+                        description: 'Could not fetch event details.',
                         variant: "destructive",
                     });
                 } finally {
                     setIsLoading(false);
                 }
             };
-            fetchSummary();
+            fetchDetails();
         } else if (!isOpen) {
             setSummary(null);
+            setImageUrl(null);
         }
-    }, [isOpen, update, summary, toast, t, languageName]);
+    }, [isOpen, update, toast, t, languageName]);
 
     if (!update) return null;
 
@@ -76,12 +92,16 @@ function UpdateDetailDialog({ update, isOpen, onOpenChange }: { update: Update |
             <DialogContent className="max-w-3xl p-0">
                 <ScrollArea className="max-h-[90vh]">
                     <div className="relative h-72 w-full">
-                        <img
-                            src={update.imageUrl || placeholderImg}
-                            alt={update.title}
-                            className="w-full h-full object-cover rounded-t-lg"
-                            data-ai-hint={update.dataAiHint}
-                        />
+                        {isLoading ? (
+                           <Skeleton className="w-full h-full rounded-t-lg" />
+                        ) : (
+                           <img
+                                src={imageUrl || placeholderImg}
+                                alt={update.title}
+                                className="w-full h-full object-cover rounded-t-lg"
+                                data-ai-hint={update.dataAiHint}
+                            />
+                        )}
                     </div>
                     <DialogHeader className="p-6">
                         <DialogTitle className="text-2xl">{update.title}</DialogTitle>
@@ -123,7 +143,7 @@ function UpdateCard({ update, onClick }: { update: Update, onClick: () => void }
         <Card onClick={onClick} className="w-full overflow-hidden cursor-pointer hover:shadow-xl transition-shadow duration-300 group">
             <div className="relative h-56 w-full">
                 <img
-                    src={update.imageUrl || `https://placehold.co/600x400.png`}
+                    src={`https://placehold.co/600x400.png`}
                     alt={update.title}
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                     data-ai-hint={update.dataAiHint}

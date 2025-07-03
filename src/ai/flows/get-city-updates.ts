@@ -19,7 +19,6 @@ const NewsUpdateSchema = z.object({
   description: z.string().describe('A brief summary of the news update.'),
   timestamp: z.string().describe('The ISO 8601 timestamp when the event occurred or was reported.'),
   dataAiHint: z.string().describe('Two keywords for generating a placeholder thumbnail image, e.g., "metro train" or "plastic ban".'),
-  imageUrl: z.string().describe('A data URI of a generated image for the news update.').optional(),
   coordinates: z.object({
     lat: z.number().describe('The latitude of the event location.'),
     lon: z.number().describe('The longitude of the event location.')
@@ -38,10 +37,6 @@ const GetCityUpdatesInputSchema = z.object({
     message: 'Either location or coordinates must be provided.',
 });
 
-const GetCityUpdatesPromptOutputSchema = z.object({
-    updates: z.array(NewsUpdateSchema.omit({imageUrl: true})),
-});
-
 const GetCityUpdatesOutputSchema = z.object({
   updates: z.array(NewsUpdateSchema),
 });
@@ -56,7 +51,7 @@ export async function getCityUpdates(input: GetCityUpdatesInput): Promise<GetCit
 const getCityUpdatesPrompt = ai.definePrompt({
   name: 'getCityUpdatesPrompt',
   input: {schema: GetCityUpdatesInputSchema},
-  output: {schema: GetCityUpdatesPromptOutputSchema},
+  output: {schema: GetCityUpdatesOutputSchema},
   prompt: `You are an AI news correspondent for CitySense, a smart city platform. Your role is to simulate the aggregation of information from various sources to provide comprehensive city updates.
 
   Your task is to generate 5-6 recent, realistic, and highly localized news updates based on the current time: {{{currentTime}}}.
@@ -98,42 +93,10 @@ const getCityUpdatesFlow = ai.defineFlow(
     outputSchema: GetCityUpdatesOutputSchema,
   },
   async input => {
-    const {output: promptOutput} = await getCityUpdatesPrompt(input);
-    if (!promptOutput?.updates) {
+    const {output} = await getCityUpdatesPrompt(input);
+    if (!output?.updates) {
         return { updates: [] };
     }
-
-    const updatesWithImages = await Promise.all(
-        promptOutput.updates.map(async (update) => {
-            try {
-                const {media} = await ai.generate({
-                    model: 'googleai/gemini-2.0-flash-preview-image-generation',
-                    prompt: `Generate a photorealistic, news-style image that directly illustrates the following event: "${update.title}". The scene should feel authentic and relevant to ${update.dataAiHint}. Avoid any text, watermarks, or logos in the image.`,
-                    config: {
-                        responseModalities: ['TEXT', 'IMAGE'],
-                        safetySettings: [
-                            { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
-                            { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
-                            { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
-                            { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
-                        ],
-                    },
-                });
-                return {
-                    ...update,
-                    imageUrl: media?.url,
-                };
-            } catch (error)
-                {
-                console.error(`Failed to generate image for "${update.title}":`, error);
-                return {
-                    ...update,
-                    imageUrl: undefined,
-                };
-            }
-        })
-    );
-
-    return { updates: updatesWithImages };
+    return output;
   }
 );
