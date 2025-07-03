@@ -130,11 +130,11 @@ export default function AuthPage() {
                         </p>
                         <div className="relative w-full aspect-square">
                             <Image
-                                src="https://placehold.co/600x600.png"
+                                src="https://storage.googleapis.com/aifire-6e58b.appspot.com/users%2F-LoS941C-85S4-l0i5Y3%2Fstudio%2F96eb73918d360f08a50672e04771aa13.png"
                                 alt="Abstract collage of a person with swirling thoughts"
                                 fill
                                 className="object-cover"
-                                data-ai-hint="futuristic cityscape"
+                                data-ai-hint="abstract collage"
                             />
                         </div>
                     </div>
