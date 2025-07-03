@@ -137,12 +137,16 @@ function UpdateCard({ update, onClick }: { update: Update, onClick: () => void }
     );
 }
 
-export function UpdatesFeed() {
+interface UpdatesFeedProps {
+  searchQueryParam?: string;
+}
+
+export function UpdatesFeed({ searchQueryParam }: UpdatesFeedProps) {
     const [updates, setUpdates] = useState<Update[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isSearching, setIsSearching] = useState(false);
     const [statusMessage, setStatusMessage] = useState('Initializing...');
-    const [searchQuery, setSearchQuery] = useState('');
+    const [searchQuery, setSearchQuery] = useState(searchQueryParam || '');
     const [selectedUpdate, setSelectedUpdate] = useState<Update | null>(null);
     const { toast } = useToast();
     const { t, languageName } = useLanguage();
@@ -170,27 +174,32 @@ export function UpdatesFeed() {
     }, [t, toast, languageName]);
 
     useEffect(() => {
-        setStatusMessage(t('requestingLocation'));
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(
-                (position) => {
-                    fetchUpdates({
-                        coordinates: { lat: position.coords.latitude, lon: position.coords.longitude },
-                        currentTime: new Date().toISOString(),
-                    });
-                },
-                () => {
-                    toast({ title: t('locationAccessDenied'), description: t('locationAccessDeniedDesc') });
-                    setStatusMessage(t('locationAccessDeniedDesc'));
-                    setIsLoading(false);
-                }
-            );
+        if (searchQueryParam) {
+            setSearchQuery(searchQueryParam);
+            fetchUpdates({ location: searchQueryParam, currentTime: new Date().toISOString() }, true);
         } else {
-            toast({ title: t('geolocationNotSupported'), description: t('geolocationNotSupportedDesc') });
-            setStatusMessage(t('geolocationNotSupportedDesc'));
-            setIsLoading(false);
+            setStatusMessage(t('requestingLocation'));
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        fetchUpdates({
+                            coordinates: { lat: position.coords.latitude, lon: position.coords.longitude },
+                            currentTime: new Date().toISOString(),
+                        });
+                    },
+                    () => {
+                        toast({ title: t('locationAccessDenied'), description: t('locationAccessDeniedDesc') });
+                        setStatusMessage(t('locationAccessDeniedDesc'));
+                        setIsLoading(false);
+                    }
+                );
+            } else {
+                toast({ title: t('geolocationNotSupported'), description: t('geolocationNotSupportedDesc') });
+                setStatusMessage(t('geolocationNotSupportedDesc'));
+                setIsLoading(false);
+            }
         }
-    }, [toast, fetchUpdates, t]);
+    }, [searchQueryParam, fetchUpdates, t, toast]);
 
     const handleSearch = (e: FormEvent) => {
         e.preventDefault();

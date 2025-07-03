@@ -2,9 +2,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Cpu, Menu, X, Search, ChevronDown } from "lucide-react";
-import { useState } from "react";
+import React, { useState } from "react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,9 @@ import {
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const { t, setLanguage, language } = useLanguage();
 
   const navLinks = [
@@ -30,10 +32,18 @@ export function Navbar() {
     { href: "/profile", label: t("profile") },
   ];
 
-  const languageMap = {
+  const languageMap: {[key: string]: string} = {
     en: "EN",
     hi: "HI",
     te: "TE",
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      router.push(`/updates?q=${encodeURIComponent(searchQuery.trim())}`);
+      if (isOpen) setIsOpen(false);
+    }
   };
 
   return (
@@ -67,13 +77,15 @@ export function Navbar() {
 
         {/* Center Section */}
         <div className="hidden flex-1 items-center justify-center md:flex">
-          <div className="relative w-full max-w-lg">
+          <form onSubmit={handleSearchSubmit} className="relative w-full max-w-lg">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <Input 
               placeholder={t("searchPlaceholder")}
               className="pl-10 bg-secondary focus:bg-background"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
             />
-          </div>
+          </form>
         </div>
 
         {/* Right Section */}
@@ -81,7 +93,7 @@ export function Navbar() {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm">
-                    {languageMap[language]} <ChevronDown className="h-4 w-4 ml-1" />
+                    {languageMap[language] || 'EN'} <ChevronDown className="h-4 w-4 ml-1" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
@@ -122,13 +134,15 @@ export function Navbar() {
               </Link>
             ))}
             <div className="pt-4 w-full">
-              <div className="relative w-full">
+               <form onSubmit={handleSearchSubmit} className="relative w-full">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input 
                   placeholder={t("searchPlaceholder")}
                   className="pl-10 bg-secondary focus:bg-background"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
                 />
-              </div>
+              </form>
             </div>
           </div>
         </div>
