@@ -3,14 +3,42 @@
 
 import React, { createContext, useContext, useState, ReactNode, useEffect, useCallback } from 'react';
 
-type Language = 'en' | 'hi' | 'te';
+// List of all supported languages
+export const languageList = [
+    { code: 'en', name: 'English', nativeName: 'English' },
+    { code: 'as', name: 'Assamese', nativeName: 'অসমীয়া' },
+    { code: 'bn', name: 'Bengali', nativeName: 'বাংলা' },
+    { code: 'brx', name: 'Bodo', nativeName: 'बोड़ो' },
+    { code: 'doi', name: 'Dogri', nativeName: 'डोगरी' },
+    { code: 'gu', name: 'Gujarati', nativeName: 'ગુજરાતી' },
+    { code: 'hi', name: 'Hindi', nativeName: 'हिन्दी' },
+    { code: 'kn', name: 'Kannada', nativeName: 'ಕನ್ನಡ' },
+    { code: 'ks', name: 'Kashmiri', nativeName: 'कश्मीरी' },
+    { code: 'kok', name: 'Konkani', nativeName: 'कोंकणी' },
+    { code: 'mai', name: 'Maithili', nativeName: 'मैथिली' },
+    { code: 'ml', name: 'Malayalam', nativeName: 'മലയാളം' },
+    { code: 'mni', name: 'Manipuri', nativeName: 'মৈতৈলোন্' },
+    { code: 'mr', name: 'Marathi', nativeName: 'मराठी' },
+    { code: 'ne', name: 'Nepali', nativeName: 'नेपाली' },
+    { code: 'or', name: 'Odia', nativeName: 'ଓଡ଼ିଆ' },
+    { code: 'pa', name: 'Punjabi', nativeName: 'ਪੰਜਾਬੀ' },
+    { code: 'sa', name: 'Sanskrit', nativeName: 'संस्कृतम्' },
+    { code: 'sat', name: 'Santali', nativeName: 'ᱥᱟᱱᱛᱟᱲᱤ' },
+    { code: 'sd', name: 'Sindhi', nativeName: 'सिन्धी' },
+    { code: 'ta', name: 'Tamil', nativeName: 'தமிழ்' },
+    { code: 'te', name: 'Telugu', nativeName: 'తెలుగు' },
+    { code: 'ur', name: 'Urdu', nativeName: 'اُردُو' }
+] as const;
+
+
+const languageCodes = languageList.map(l => l.code);
+export type Language = typeof languageCodes[number];
 
 type Translations = {
   [key: string]: string | any;
 };
 
-const translations: { [key in Language]: Translations } = {
-  en: {
+const enTranslations: Translations = {
     dashboard: 'Dashboard',
     updates: 'Updates',
     reportIssue: 'Report Issue',
@@ -95,7 +123,10 @@ const translations: { [key in Language]: Translations } = {
     english: "English",
     hindi: "Hindi",
     telugu: "Telugu",
-  },
+};
+
+const translations: { [key: string]: Translations } = {
+  en: enTranslations,
   hi: {
     dashboard: 'डैशबोर्ड',
     updates: 'अपडेट्स',
@@ -268,7 +299,14 @@ const translations: { [key in Language]: Translations } = {
     hindi: "హిందీ",
     telugu: "తెలుగు",
   },
+  // Add fallbacks for other languages. NOTE: This is a simplified approach.
+  // In a real application, you would provide actual translations.
+  ...Object.fromEntries(languageList.filter(l => !['en', 'hi', 'te'].includes(l.code)).map(l => [l.code, enTranslations]))
 };
+
+const languageNativeNameMap: { [key in Language]: string } = Object.fromEntries(
+  languageList.map(l => [l.code, l.nativeName])
+) as { [key in Language]: string };
 
 interface LanguageContextType {
   language: Language;
@@ -286,7 +324,7 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   
   useEffect(() => {
     const savedLanguage = localStorage.getItem('language') as Language;
-    if (savedLanguage && ['en', 'hi', 'te'].includes(savedLanguage)) {
+    if (savedLanguage && languageCodes.includes(savedLanguage)) {
       setLanguage(savedLanguage);
     }
   }, []);
@@ -322,11 +360,7 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
     return result || key;
   }, [language]);
 
-  const languageName = {
-    en: "English",
-    hi: "हिंदी",
-    te: "తెలుగు"
-  }[language];
+  const languageName = languageNativeNameMap[language];
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage: handleSetLanguage, t, languageName }}>

@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { useLanguage } from "@/lib/i18n";
+import { useLanguage, languageList } from "@/lib/i18n";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,11 +31,9 @@ export function Navbar() {
     { href: "/report", label: t("reportIssue") },
   ];
 
-  const languageMap: {[key: string]: string} = {
-    en: "EN",
-    hi: "HI",
-    te: "TE",
-  };
+  const languageMap: {[key: string]: string} = Object.fromEntries(
+    languageList.map(l => [l.code, l.code.toUpperCase()])
+  );
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,10 +93,12 @@ export function Navbar() {
                     {languageMap[language] || 'EN'} <ChevronDown className="h-4 w-4 ml-1" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                <DropdownMenuItem onClick={() => setLanguage('en')}>{t('english')}</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setLanguage('hi')}>{t('hindi')}</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setLanguage('te')}>{t('telugu')}</DropdownMenuItem>
+              <DropdownMenuContent className="max-h-96 overflow-y-auto">
+                {languageList.map((lang) => (
+                    <DropdownMenuItem key={lang.code} onClick={() => setLanguage(lang.code)}>
+                        {lang.nativeName} ({lang.name})
+                    </DropdownMenuItem>
+                ))}
               </DropdownMenuContent>
             </DropdownMenu>
 
