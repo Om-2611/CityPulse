@@ -40,7 +40,7 @@ export default function Dashboard() {
         {/* Hero Content */}
         <div className="max-w-4xl mx-auto">
           <h1 
-            className="text-4xl md:text-6xl font-extrabold tracking-tight bg-gradient-to-r from-primary via-blue-500 to-accent bg-clip-text text-transparent"
+            className="text-4xl md:text-6xl font-extrabold tracking-tight bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent"
             style={{
               textShadow: '0px 2px 4px hsla(var(--foreground) / 0.1), 0px 8px 16px hsla(var(--foreground) / 0.1)',
             }}
