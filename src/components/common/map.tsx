@@ -31,15 +31,36 @@ interface MapProps {
 }
 
 function MapComponent({ center, markers, activeMarkerId, onMarkerClick, onInfoWindowClose, children }: MapProps) {
+  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+
+  if (!apiKey || apiKey === "YOUR_API_KEY_HERE") {
+    return (
+      <div className="flex flex-col items-center justify-center h-full text-sm text-destructive-foreground bg-destructive/80 rounded-lg p-4 text-center space-y-2">
+        <p className="font-bold">Map Configuration Error</p>
+        <p>Google Maps API key is missing. Please add your key to the .env file.</p>
+      </div>
+    );
+  }
+
   const { isLoaded, loadError } = useJsApiLoader({
     id: 'google-map-script',
-    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY!,
+    googleMapsApiKey: apiKey,
   });
 
   const activeMarker = activeMarkerId ? markers.find(m => m.id === activeMarkerId) : null;
 
   if (loadError) {
-    return <div className="flex items-center justify-center h-full text-sm text-destructive-foreground bg-destructive/80 rounded-lg">Map could not be loaded. Check API key.</div>;
+    const isBillingError = loadError.message.includes('BillingNotEnabledMapError');
+    const errorMessage = isBillingError
+      ? "Google Maps billing is not enabled for this project. Please enable it in your Google Cloud Console."
+      : "The map could not be loaded. Please check if your API key is correct and has the necessary permissions.";
+    
+    return (
+        <div className="flex flex-col items-center justify-center h-full text-sm text-destructive-foreground bg-destructive/80 rounded-lg p-4 text-center space-y-2">
+            <p className="font-bold">Map Error</p>
+            <p>{errorMessage}</p>
+        </div>
+    );
   }
 
   if (!isLoaded) {
