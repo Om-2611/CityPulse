@@ -1,7 +1,9 @@
+
 'use client';
 
 import { GoogleMap, useJsApiLoader, Marker, InfoWindow } from '@react-google-maps/api';
 import { Skeleton } from '@/components/ui/skeleton';
+import { categoryConfig } from '@/lib/config';
 
 const containerStyle = {
   width: '100%',
@@ -13,6 +15,7 @@ export interface MapMarker {
   lat: number;
   lng: number;
   title: string;
+  category: string;
 }
 
 interface MapProps {
@@ -92,21 +95,25 @@ function MapComponent({ center, markers, activeMarkerId, onMarkerClick, onInfoWi
         ]
       }}
     >
-      {markers.map((marker) => (
-        <Marker
-          key={marker.id}
-          position={{ lat: marker.lat, lng: marker.lng }}
-          onClick={() => onMarkerClick(marker.id)}
-          icon={{
-            path: window.google.maps.SymbolPath.CIRCLE,
-            scale: activeMarker?.id === marker.id ? 10 : 7,
-            fillColor: activeMarker?.id === marker.id ? "hsl(var(--primary))" : "#ef4444",
-            fillOpacity: 0.9,
-            strokeWeight: 2,
-            strokeColor: "#ffffff"
-          }}
-        />
-      ))}
+      {markers.map((marker) => {
+        const markerColor = categoryConfig[marker.category as keyof typeof categoryConfig]?.color || categoryConfig['Other'].color;
+        
+        return (
+            <Marker
+            key={marker.id}
+            position={{ lat: marker.lat, lng: marker.lng }}
+            onClick={() => onMarkerClick(marker.id)}
+            icon={{
+                path: window.google.maps.SymbolPath.CIRCLE,
+                scale: activeMarker?.id === marker.id ? 10 : 7,
+                fillColor: activeMarker?.id === marker.id ? "hsl(var(--primary))" : markerColor,
+                fillOpacity: 0.9,
+                strokeWeight: 2,
+                strokeColor: "#ffffff"
+            }}
+            />
+        )
+      })}
       {activeMarker && (
         <InfoWindow
           position={{ lat: activeMarker.lat, lng: activeMarker.lng }}
