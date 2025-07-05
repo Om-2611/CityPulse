@@ -9,6 +9,7 @@ import { Loader2, AlertTriangle, ListChecks } from 'lucide-react';
 import { useLanguage } from "@/lib/i18n";
 import type { UserReport } from '@/components/report/report-form';
 import { predictHotspots, type PredictHotspotsOutput } from '@/ai/flows/predict-hotspots';
+import { GetCityUpdatesOutput } from '@/ai/flows/get-city-updates';
 import {
   Accordion,
   AccordionContent,
@@ -17,6 +18,7 @@ import {
 } from "@/components/ui/accordion"
 
 type Hotspot = PredictHotspotsOutput['hotspots'][0];
+type NewsUpdate = GetCityUpdatesOutput['updates'][0];
 
 export default function SummaryPage() {
   const { t, languageName } = useLanguage();
@@ -31,24 +33,37 @@ export default function SummaryPage() {
       setHotspots([]);
       
       try {
+        // Get user-submitted reports from local storage
         const storedReportsRaw = localStorage.getItem('citysense_user_reports');
         const storedReports: UserReport[] = storedReportsRaw ? JSON.parse(storedReportsRaw) : [];
-
-        if (storedReports.length < 2) {
-          setError(t('noReportsForAnalysis'));
-          setIsLoading(false);
-          return;
-        }
-
         const reportsForAnalysis = storedReports.map(report => ({
           id: report.id,
           location: report.formData.location,
           category: report.analysis?.category || report.formData.eventType,
           description: report.analysis?.summary || report.formData.description,
-        })).filter(r => r.id && r.location && r.category); // Ensure core fields exist
+        })).filter(r => r.id && r.location && r.category);
+
+        // Get AI-generated news updates from local storage
+        const newsUpdatesRaw = localStorage.getItem('citysense_news_updates');
+        const newsUpdates: NewsUpdate[] = newsUpdatesRaw ? JSON.parse(newsUpdatesRaw) : [];
+        const newsForAnalysis = newsUpdates.map(update => ({
+            id: update.id,
+            location: update.location,
+            category: update.category,
+            description: update.description,
+        })).filter(r => r.id && r.location && r.category);
+
+        // Combine both data sources for a comprehensive analysis
+        const combinedReports = [...reportsForAnalysis, ...newsForAnalysis];
+        
+        if (combinedReports.length < 2) {
+          setError(t('noReportsForAnalysis'));
+          setIsLoading(false);
+          return;
+        }
         
         const result = await predictHotspots({
-          reports: reportsForAnalysis,
+          reports: combinedReports,
           locationContext: 'the city', // Generic context
           language: languageName,
         });

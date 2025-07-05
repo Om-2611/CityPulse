@@ -62,10 +62,11 @@ For each update, provide:
 - An engaging, news-style headline.
 - A category from the list above.
 - A concise description (2-3 sentences).
+- A specific location name (e.g., a street, neighborhood, or landmark).
 - A realistic timestamp from within the last 30 minutes. Use the current time of {{{currentTime}}} as a reference.
 - Exact latitude and longitude coordinates for the event's location.
 - A two-word hint for generating a placeholder thumbnail image (e.g., "metro train", "heavy rain").
-- A simulated source URL (e.g., a local news site, a government page).
+- A simulated source URL from a trusted Indian news outlet or government website (e.g., a local news site, a government page).
 
 Generate the output in the specified JSON format.
 `,

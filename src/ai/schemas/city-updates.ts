@@ -6,6 +6,7 @@ export const NewsUpdateSchema = z.object({
   title: z.string().describe('The headline of the news update.'),
   category: z.enum(['Traffic', 'Civic Issue', 'Public Transport', 'Community Event', 'Weather Alert', 'Other']).describe('The category of the news update.'),
   description: z.string().describe('A brief summary of the news update.'),
+  location: z.string().describe("The specific location name of the event (e.g., a street, neighborhood, or landmark)."),
   timestamp: z.string().describe('The ISO 8601 timestamp when the event occurred or was reported.'),
   dataAiHint: z.string().describe('Two keywords for generating a placeholder thumbnail image, e.g., "metro train" or "plastic ban".'),
   coordinates: z.object({

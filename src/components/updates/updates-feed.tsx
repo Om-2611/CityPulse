@@ -104,6 +104,7 @@ export function UpdatesFeed() {
                     }
                 });
                 setUpdates(updatesWithHostnames);
+                localStorage.setItem('citysense_news_updates', JSON.stringify(updatesWithHostnames));
                 // Pre-load first image
                 if (updatesWithHostnames[0]) {
                      const firstUpdate = updatesWithHostnames[0];
