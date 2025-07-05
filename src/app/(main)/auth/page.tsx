@@ -114,15 +114,15 @@ export default function AuthPage() {
     const anyLoading = isLoading || !!isSocialLoading;
 
     return (
-        <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4 font-body">
+        <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
             <header className="absolute top-0 left-0 w-full p-8">
-                <Link href="/" className="text-2xl font-bold tracking-tight">CitySense</Link>
+                <Link href="/" className="text-2xl font-bold tracking-tight font-headline">CitySense</Link>
             </header>
             <main className="w-full max-w-5xl">
                 <div className="grid md:grid-cols-2 rounded-lg shadow-2xl overflow-hidden bg-white">
                     {/* Left Column */}
                     <div className="p-12 flex flex-col justify-center">
-                         <h2 className="text-4xl font-serif font-bold mb-4">{authMode === 'signin' ? 'Welcome Back to the Future.' : 'Forge Your Urban Identity.'}</h2>
+                         <h2 className="text-4xl font-headline font-bold mb-4 bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent text-shadow-lg">{authMode === 'signin' ? 'Welcome Back.' : 'Forge Your Urban Identity.'}</h2>
                         <p className="text-muted-foreground mb-8">
                             {authMode === 'signin' 
                                 ? "Log in to sync with the city's pulse and access your personalized dashboard."
@@ -139,12 +139,12 @@ export default function AuthPage() {
                         </div>
                     </div>
                     {/* Right Column */}
-                    <div className="p-12 bg-accent/10 flex flex-col justify-center">
+                    <div className="p-12 bg-accent/5 flex flex-col justify-center">
                         <div className="text-center mb-6">
-                            <h3 className="text-2xl font-bold mb-2">{authMode === 'signin' ? 'Sign In' : 'Sign Up'}</h3>
+                            <h3 className="text-2xl font-bold mb-2 font-headline">{authMode === 'signin' ? 'Sign In' : 'Sign Up'}</h3>
                             <p className="text-sm">
                                 {authMode === 'signin' ? "Don't have an account?" : 'Already have an account?'}
-                                <Button variant="link" onClick={() => setAuthMode(authMode === 'signin' ? 'signup' : 'signin')} className="text-accent font-bold p-1" disabled={anyLoading}>
+                                <Button variant="link" onClick={() => setAuthMode(authMode === 'signin' ? 'signup' : 'signin')} className="text-primary font-bold p-1" disabled={anyLoading}>
                                     {authMode === 'signin' ? 'Sign up' : 'Sign in'}
                                 </Button>
                             </p>
@@ -171,7 +171,7 @@ export default function AuthPage() {
                                 <span className="w-full border-t" />
                             </div>
                             <div className="relative flex justify-center text-xs uppercase">
-                                <span className="bg-accent/10 px-2 text-muted-foreground">Or continue with email</span>
+                                <span className="bg-accent/5 px-2 text-muted-foreground">Or continue with email</span>
                             </div>
                         </div>
 
@@ -198,7 +198,7 @@ export default function AuthPage() {
                                     <p className="text-sm text-destructive">{form.formState.errors.password.message}</p>
                                 )}
                             </div>
-                            <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground" disabled={anyLoading}>
+                            <Button type="submit" className="w-full" disabled={anyLoading}>
                                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                                 {authMode === 'signin' ? 'Sign In' : 'Create account'}
                             </Button>
