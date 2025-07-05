@@ -1,6 +1,3 @@
-
-'use server';
-
 /**
  * @fileOverview Schemas for the user report analysis flow.
  */
