@@ -5,7 +5,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { getCityUpdates, GetCityUpdatesOutput } from '@/ai/flows/get-city-updates';
 import { getEventImage } from '@/ai/flows/get-event-image';
 import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
@@ -14,6 +13,8 @@ import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/com
 import { useLanguage } from '@/lib/i18n';
 import { formatDistanceToNow } from 'date-fns';
 import { Input } from '@/components/ui/input';
+import { GetCityUpdatesOutput } from '@/ai/flows/get-city-updates';
+import { refreshNewsUpdates } from '@/lib/data-fetcher';
 
 type Update = GetCityUpdatesOutput['updates'][0] & { 
     imageUrl?: string; 
@@ -84,53 +85,44 @@ export function UpdatesFeed() {
     const searchParams = useSearchParams();
     const router = useRouter();
 
+    const loadUpdatesFromStorage = useCallback(() => {
+        const newsUpdatesRaw = localStorage.getItem('citysense_news_updates');
+        const freshUpdates: Update[] = newsUpdatesRaw ? JSON.parse(newsUpdatesRaw) : [];
+
+        if (freshUpdates.length > 0) {
+            const updatesWithHostnames: Update[] = freshUpdates.map(u => {
+                try {
+                    const url = new URL(u.sourceUrl);
+                    return { ...u, sourceHostname: url.hostname.replace('www.', '') };
+                } catch {
+                    return { ...u, sourceHostname: u.sourceUrl };
+                }
+            });
+            setUpdates(updatesWithHostnames);
+            if (api) api.scrollTo(0);
+        } else {
+            setUpdates([]);
+            setStatusMessage(t('noUpdatesFound'));
+        }
+    }, [t, api]);
+
     const fetchUpdates = useCallback(async (params: { location?: string, coordinates?: { lat: number, lon: number } }) => {
         setIsLoading(true);
-        setUpdates([]);
-        setCurrent(0);
         const status = params.location ? `${t('fetchingUpdatesFor')} ${params.location}...` : t('fetchingUpdatesFor');
         setStatusMessage(status);
 
-        try {
-            const aiResponse = await getCityUpdates({ ...params, currentTime: new Date().toISOString(), language: languageName });
-            
-            if (aiResponse.updates && aiResponse.updates.length > 0) {
-                const updatesWithHostnames: Update[] = aiResponse.updates.map(u => {
-                    try {
-                        const url = new URL(u.sourceUrl);
-                        return { ...u, sourceHostname: url.hostname.replace('www.', '') };
-                    } catch {
-                        return { ...u, sourceHostname: u.sourceUrl };
-                    }
-                });
-                setUpdates(updatesWithHostnames);
-                localStorage.setItem('citysense_news_updates', JSON.stringify(updatesWithHostnames));
-                // Pre-load first image
-                if (updatesWithHostnames[0]) {
-                     const firstUpdate = updatesWithHostnames[0];
-                     setUpdates(prev => prev.map(u => u.id === firstUpdate.id ? { ...u, imageState: 'loading' } : u));
-                     getEventImage({ title: firstUpdate.title, dataAiHint: firstUpdate.dataAiHint }).then(imageResponse => {
-                        setUpdates(prev => prev.map(u => {
-                            if (u.id === firstUpdate.id) {
-                                return { ...u, imageUrl: imageResponse.imageUrl, imageState: imageResponse.imageUrl ? 'loaded' : 'failed' };
-                            }
-                            return u;
-                        }));
-                    });
-                }
-            } else {
-                setStatusMessage(t('noUpdatesFound'));
-                setUpdates([]);
-            }
-        } catch (error) {
-            console.error("Failed to fetch updates:", error);
-            const description = t('errorFetchUpdates');
-            toast({ title: t('error'), description, variant: "destructive" });
-            setStatusMessage(description);
-        } finally {
-            setIsLoading(false);
+        const refreshed = await refreshNewsUpdates({ ...params, language: languageName });
+        
+        if (!refreshed) {
+            // if not refreshed (e.g. on cooldown), load from storage anyway
+            loadUpdatesFromStorage();
+        } else {
+            // The 'news-updated' event listener will handle updating the state.
+            toast({ title: t('refreshingFeedTitle'), description: t('refreshingFeedDesc') });
         }
-    }, [t, toast, languageName]);
+        
+        setIsLoading(false);
+    }, [t, languageName, loadUpdatesFromStorage, toast]);
 
     const handleLocationError = useCallback(() => {
         toast({ title: t('locationAccessDenied'), description: t('showingDefault') });
@@ -138,7 +130,6 @@ export function UpdatesFeed() {
     }, [toast, t, fetchUpdates]);
     
     const manualRefresh = useCallback(() => {
-        toast({ title: t('refreshingFeedTitle'), description: t('refreshingFeedDesc') });
         const query = searchParams.get('q');
         if (query) {
             fetchUpdates({ location: query });
@@ -157,7 +148,7 @@ export function UpdatesFeed() {
                  handleLocationError();
             }
         }
-    }, [searchParams, fetchUpdates, handleLocationError, t, toast]);
+    }, [searchParams, fetchUpdates, handleLocationError, t]);
 
     const handleSearchSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -187,10 +178,23 @@ export function UpdatesFeed() {
             }
         }
 
-        const intervalId = setInterval(manualRefresh, REFRESH_INTERVAL);
+        const handleUpdate = () => loadUpdatesFromStorage();
+        window.addEventListener('news-updated', handleUpdate);
 
-        return () => clearInterval(intervalId);
-    }, [searchParams, fetchUpdates, handleLocationError, manualRefresh, t]);
+        const intervalId = setInterval(() => {
+            const query = searchParams.get('q');
+            if (query) {
+                refreshNewsUpdates({ location: query, language: languageName });
+            } else {
+                 refreshNewsUpdates({ location: 'Bengaluru', language: languageName });
+            }
+        }, REFRESH_INTERVAL);
+
+        return () => {
+            window.removeEventListener('news-updated', handleUpdate);
+            clearInterval(intervalId);
+        };
+    }, [searchParams, fetchUpdates, handleLocationError, loadUpdatesFromStorage, languageName, t]);
 
     useEffect(() => {
         if (!api) return;

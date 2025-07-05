@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Loader2, BarChart2, Map } from 'lucide-react';
@@ -11,17 +11,19 @@ import type { GetCityUpdatesOutput } from '@/ai/flows/get-city-updates';
 import MapComponent, { type MapMarker } from '@/components/common/map';
 import { CategoryChart, type ChartData } from '@/components/visuals/category-chart';
 import { BENGALURU_CENTER, categoryConfig } from '@/lib/config';
+import { refreshNewsUpdates } from '@/lib/data-fetcher';
 
 type NewsUpdate = GetCityUpdatesOutput['updates'][0];
+const REFRESH_INTERVAL = 25 * 60 * 1000; // 25 minutes
 
 export default function VisualsPage() {
-    const { t } = useLanguage();
+    const { t, languageName } = useLanguage();
     const [chartData, setChartData] = useState<ChartData[]>([]);
     const [mapMarkers, setMapMarkers] = useState<MapMarker[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [activeMarkerId, setActiveMarkerId] = useState<string | null>(null);
 
-    useEffect(() => {
+    const processVisualsData = useCallback(() => {
         setIsLoading(true);
 
         // Fetch data from localStorage
@@ -76,6 +78,22 @@ export default function VisualsPage() {
         setIsLoading(false);
     }, [t]);
 
+    useEffect(() => {
+        processVisualsData();
+        
+        const handleUpdate = () => processVisualsData();
+        window.addEventListener('news-updated', handleUpdate);
+
+        const intervalId = setInterval(() => {
+            refreshNewsUpdates({ location: 'Bengaluru', language: languageName });
+        }, REFRESH_INTERVAL);
+
+        return () => {
+            window.removeEventListener('news-updated', handleUpdate);
+            clearInterval(intervalId);
+        };
+    }, [processVisualsData, languageName]);
+    
     const activeMarker = activeMarkerId ? mapMarkers.find(m => m.id === activeMarkerId) : null;
     
     if (isLoading) {
