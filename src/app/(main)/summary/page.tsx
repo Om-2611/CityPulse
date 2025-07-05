@@ -1,20 +1,131 @@
+
 'use client';
 
+import { useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Loader2, AlertTriangle, ListChecks } from 'lucide-react';
 import { useLanguage } from "@/lib/i18n";
+import type { UserReport } from '@/components/report/report-form';
+import { predictHotspots, type PredictHotspotsOutput } from '@/ai/flows/predict-hotspots';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+
+type Hotspot = PredictHotspotsOutput['hotspots'][0];
 
 export default function SummaryPage() {
-  const { t } = useLanguage();
+  const { t, languageName } = useLanguage();
+  const [hotspots, setHotspots] = useState<Hotspot[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function analyzeReports() {
+      setIsLoading(true);
+      setError(null);
+      setHotspots([]);
+      
+      try {
+        const storedReportsRaw = localStorage.getItem('citysense_user_reports');
+        const storedReports: UserReport[] = storedReportsRaw ? JSON.parse(storedReportsRaw) : [];
+
+        if (storedReports.length < 2) {
+          setError(t('noReportsForAnalysis'));
+          setIsLoading(false);
+          return;
+        }
+
+        const reportsForAnalysis = storedReports.map(report => ({
+          id: report.id,
+          location: report.formData.location,
+          category: report.analysis?.category || report.formData.eventType,
+          description: report.analysis?.summary || report.formData.description,
+        })).filter(r => r.id && r.location && r.category); // Ensure core fields exist
+        
+        const result = await predictHotspots({
+          reports: reportsForAnalysis,
+          locationContext: 'the city', // Generic context
+          language: languageName,
+        });
+
+        if (result.hotspots && result.hotspots.length > 0) {
+          setHotspots(result.hotspots);
+        } else {
+          setError(t('noHotspotsFound'));
+        }
+
+      } catch (err) {
+        console.error("Failed to predict hotspots:", err);
+        setError(t('error'));
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    analyzeReports();
+  }, [t, languageName]);
+
   return (
     <div className="container mx-auto p-4 md:p-6 lg:p-8">
       <div className="max-w-4xl mx-auto space-y-8">
         <Card className="shadow-lg">
           <CardHeader>
-            <CardTitle className="font-headline">{t('summaryTitle')}</CardTitle>
-            <CardDescription>{t('summaryDesc')}</CardDescription>
+            <CardTitle className="font-headline">{t('summaryTitleV2')}</CardTitle>
+            <CardDescription>{t('summaryDescV2')}</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-muted-foreground">{t('comingSoon')}</p>
+            {isLoading ? (
+              <div className="flex flex-col items-center justify-center space-y-4 p-8">
+                <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                <p className="text-muted-foreground">{t('generatingSummary')}</p>
+              </div>
+            ) : error ? (
+               <Alert variant="default" className="bg-secondary dark:bg-secondary/50">
+                <AlertTriangle className="h-4 w-4 text-muted-foreground" />
+                <AlertTitle>{t('hotspotAnalysis')}</AlertTitle>
+                <AlertDescription>
+                  {error}
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <div className="space-y-6">
+                {hotspots.map((hotspot, index) => (
+                  <Card key={index} className="bg-card/80 backdrop-blur-sm">
+                    <CardHeader>
+                      <div className="flex justify-between items-start gap-4">
+                        <CardTitle>{hotspot.location}</CardTitle>
+                        <Badge variant="destructive">{hotspot.category}</Badge>
+                      </div>
+                      <CardDescription className="pt-2">{hotspot.summary}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                       <Accordion type="single" collapsible className="w-full">
+                        <AccordionItem value={`item-${index}`}>
+                          <AccordionTrigger>
+                            <div className="flex items-center gap-2 text-sm font-medium">
+                              <ListChecks className="h-5 w-5" />
+                              <span>{t('contributingReports')} ({hotspot.incidentCount})</span>
+                            </div>
+                          </AccordionTrigger>
+                          <AccordionContent>
+                            <ul className="list-disc pl-6 text-muted-foreground text-sm space-y-1 mt-2">
+                              {hotspot.contributingReports.map(reportId => (
+                                <li key={reportId}>{t('reportId')}: <code className="bg-muted px-1.5 py-0.5 rounded text-xs">{reportId}</code></li>
+                              ))}
+                            </ul>
+                          </AccordionContent>
+                        </AccordionItem>
+                      </Accordion>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
