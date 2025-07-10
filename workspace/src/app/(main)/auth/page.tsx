@@ -20,7 +20,7 @@ import { useToast } from '@/hooks/use-toast';
 const signUpSchema = z.object({
   name: z.string().min(3, { message: 'Name must be at least 3 characters.' }),
   email: z.string().email({ message: 'Please enter a valid email.' }),
-  password: z.string().min(8, { message: 'Password must be at least 8 characters.' }),
+  password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
 });
 
 const signInSchema = z.object({
@@ -59,7 +59,7 @@ export default function AuthPage() {
     const { t } = useLanguage();
     const { toast } = useToast();
     const router = useRouter();
-    const [isLoading, setIsLoading] = useState(false);
+    const [isFormLoading, setIsFormLoading] = useState(false);
     const [isSocialLoading, setIsSocialLoading] = useState<string | null>(null);
     const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
 
@@ -80,23 +80,25 @@ export default function AuthPage() {
     });
 
     const handleSignUp = async (data: SignUpFormValues) => {
-        setIsLoading(true);
+        setIsFormLoading(true);
         const result = await signup(data);
         if (result.success) {
             toast({ title: t('signUpSuccessTitle'), description: t('signUpSuccessDesc') });
         } else {
             toast({ title: t('auth.errorTitle'), description: t(result.messageKey), variant: 'destructive' });
         }
-        setIsLoading(false);
+        setIsFormLoading(false);
     };
 
     const handleSignIn = async (data: SignInFormValues) => {
-        setIsLoading(true);
+        setIsFormLoading(true);
         const result = await login(data);
         if (!result.success) {
             toast({ title: t('auth.errorTitle'), description: t(result.messageKey), variant: 'destructive' });
+        } else {
+            toast({ title: t('signInSuccessTitle'), description: t('signInSuccessDesc') });
         }
-        setIsLoading(false);
+        setIsFormLoading(false);
     };
     
     const handleSocialSignIn = async (provider: 'google' | 'facebook' | 'twitter') => {
@@ -116,11 +118,11 @@ export default function AuthPage() {
 
     const form = authMode === 'signin' ? signInForm : signUpForm;
     const onSubmit = authMode === 'signin' ? handleSignIn : handleSignUp;
-    const anyLoading = isLoading || !!isSocialLoading;
+    const anyLoading = isFormLoading || !!isSocialLoading;
 
-    if (isAuthLoading || user) {
+    if (isAuthLoading || (!isAuthLoading && user)) {
         return (
-            <div className="flex items-center justify-center min-h-screen">
+            <div className="flex items-center justify-center min-h-screen bg-background">
                 <Loader2 className="h-12 w-12 animate-spin text-primary" />
             </div>
         );
@@ -132,14 +134,14 @@ export default function AuthPage() {
                 <Link href="/" className="text-2xl font-bold tracking-tight font-headline">CitySense</Link>
             </header>
             <main className="w-full max-w-5xl">
-                <div className="grid md:grid-cols-2 rounded-lg shadow-2xl overflow-hidden bg-white">
+                <div className="grid md:grid-cols-2 rounded-lg shadow-2xl overflow-hidden bg-card">
                     {/* Left Column */}
                     <div className="p-12 flex flex-col justify-center">
-                         <h2 className="text-4xl font-headline font-bold mb-4 bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent text-shadow-lg">{authMode === 'signin' ? 'Welcome Back.' : 'Forge Your Urban Identity.'}</h2>
+                         <h2 className="text-4xl font-headline font-bold mb-4 bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent text-shadow-lg">{authMode === 'signin' ? t('welcomeBack') : t('createAnAccount')}</h2>
                         <p className="text-muted-foreground mb-8">
                             {authMode === 'signin' 
-                                ? "Log in to sync with the city's pulse and access your personalized dashboard."
-                                : 'Create an account to become a part of the CitySense network. Report events, track issues, and shape the future of your city.'}
+                                ? t('welcomeBackDesc')
+                                : t('createAnAccountDesc')}
                         </p>
                         <div className="relative w-full aspect-square">
                             <Image
@@ -154,11 +156,11 @@ export default function AuthPage() {
                     {/* Right Column */}
                     <div className="p-12 bg-accent/5 flex flex-col justify-center">
                         <div className="text-center mb-6">
-                            <h3 className="text-2xl font-bold mb-2 font-headline">{authMode === 'signin' ? 'Sign In' : 'Sign Up'}</h3>
+                            <h3 className="text-2xl font-bold mb-2 font-headline">{authMode === 'signin' ? t('signIn') : t('signUp')}</h3>
                             <p className="text-sm">
                                 {authMode === 'signin' ? "Don't have an account?" : 'Already have an account?'}
                                 <Button variant="link" onClick={() => setAuthMode(authMode === 'signin' ? 'signup' : 'signin')} className="text-primary font-bold p-1" disabled={anyLoading}>
-                                    {authMode === 'signin' ? 'Sign up' : 'Sign in'}
+                                    {authMode === 'signin' ? t('signUp') : t('signIn')}
                                 </Button>
                             </p>
                         </div>
@@ -192,28 +194,28 @@ export default function AuthPage() {
                         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                             {authMode === 'signup' && (
                                 <div className="space-y-1">
-                                    <Label htmlFor="name">Name</Label>
+                                    <Label htmlFor="name">{t('fullName')}</Label>
                                     <Input id="name" {...signUpForm.register('name')} disabled={anyLoading} />
                                     {signUpForm.formState.errors.name && <p className="text-sm text-destructive">{signUpForm.formState.errors.name.message}</p>}
                                 </div>
                             )}
                             <div className="space-y-1">
-                                <Label htmlFor="email">Email</Label>
+                                <Label htmlFor="email">{t('email')}</Label>
                                 <Input id="email" type="email" {...form.register('email')} disabled={anyLoading}/>
                                 {(form.formState.errors.email) && (
                                     <p className="text-sm text-destructive">{form.formState.errors.email.message}</p>
                                 )}
                             </div>
                             <div className="space-y-1">
-                                <Label htmlFor="password">Password</Label>
+                                <Label htmlFor="password">{t('password')}</Label>
                                 <Input id="password" type="password" {...form.register('password')} disabled={anyLoading}/>
                                 {(form.formState.errors.password) && (
                                     <p className="text-sm text-destructive">{form.formState.errors.password.message}</p>
                                 )}
                             </div>
                             <Button type="submit" className="w-full" disabled={anyLoading}>
-                                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                                {authMode === 'signin' ? 'Sign In' : 'Create account'}
+                                {isFormLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                                {authMode === 'signin' ? t('signIn') : t('createAnAccount')}
                             </Button>
                         </form>
                     </div>

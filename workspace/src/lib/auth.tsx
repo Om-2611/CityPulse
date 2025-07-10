@@ -70,14 +70,17 @@ const formatAuthError = (errorCode: string): string => {
         case 'auth/email-already-in-use':
             return 'auth.emailExists';
         case 'auth/user-not-found':
+        case 'auth/invalid-credential':
             return 'auth.userNotFound';
         case 'auth/wrong-password':
             return 'auth.incorrectPassword';
         case 'auth/weak-password':
             return 'auth.weakPassword';
         case 'auth/popup-closed-by-user':
+        case 'auth/cancelled-popup-request':
             return 'auth.popupClosed';
         default:
+            console.error("Firebase Auth Error:", errorCode);
             return 'auth.genericError';
     }
 };
@@ -111,19 +114,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signup = async ({ name, email, password }: AuthCredentials): Promise<{ success: boolean; messageKey: string }> => {
     if (!password || !name) return { success: false, messageKey: 'auth.missingFields' };
+    setIsLoading(true);
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(userCredential.user, { displayName: name });
-      setUser(mapFirebaseUser(userCredential.user));
+      const updatedUser = { ...mapFirebaseUser(userCredential.user), name }; // Ensure name is set immediately
+      setUser(updatedUser);
       router.push('/profile');
       return { success: true, messageKey: 'auth.signupSuccess' };
     } catch (error: any) {
       return { success: false, messageKey: formatAuthError(error.code) };
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const login = async ({ email, password }: Omit<AuthCredentials, 'name'>): Promise<{ success: boolean; messageKey: string }> => {
      if (!password) return { success: false, messageKey: 'auth.missingFields' };
+     setIsLoading(true);
     try {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       setUser(mapFirebaseUser(userCredential.user));
@@ -131,10 +139,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return { success: true, messageKey: 'auth.loginSuccess' };
     } catch (error: any) {
       return { success: false, messageKey: formatAuthError(error.code) };
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const signInWithProvider = async (provider: GoogleAuthProvider | FacebookAuthProvider | TwitterAuthProvider): Promise<{ success: boolean; messageKey: string }> => {
+    setIsLoading(true);
     try {
       const result = await signInWithPopup(auth, provider);
       setUser(mapFirebaseUser(result.user));
@@ -142,6 +153,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return { success: true, messageKey: 'auth.loginSuccess' };
     } catch (error: any) {
       return { success: false, messageKey: formatAuthError(error.code) };
+    } finally {
+        setIsLoading(false);
     }
   };
 
@@ -150,11 +163,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const signInWithTwitter = () => signInWithProvider(new TwitterAuthProvider());
 
   const logout = async () => {
+    setIsLoading(true);
     try {
       await signOut(auth);
       router.push('/auth');
     } catch (error) {
       console.error('Error signing out:', error);
+    } finally {
+        setUser(null);
+        setIsLoading(false);
     }
   };
 
@@ -163,8 +180,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (currentUser) {
       try {
         await updateProfile(currentUser, { displayName: userData.name });
-        setUser(mapFirebaseUser(currentUser));
-        return { success: true, messageKey: 'profile.updateSuccess' };
+        // Manually update local state to reflect change immediately
+        setUser(prevUser => prevUser ? { ...prevUser, name: userData.name || prevUser.name } : null);
+        return { success: true, messageKey: 'profileUpdatedDesc' };
       } catch (error: any) {
         return { success: false, messageKey: formatAuthError(error.code) };
       }

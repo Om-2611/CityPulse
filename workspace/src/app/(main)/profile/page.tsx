@@ -37,11 +37,9 @@ export default function ProfilePage() {
   });
 
   useEffect(() => {
-    // Redirect to auth page if not logged in after loading state
     if (!isAuthLoading && !user) {
       router.push('/auth');
     }
-    // Set form values once user data is available
     if (user) {
       form.reset({
         name: user.name || '',
@@ -54,7 +52,7 @@ export default function ProfilePage() {
     setIsSubmitting(true);
     const result = await updateUser({ name: data.name });
     if (result.success) {
-      toast({ title: t('profileUpdatedTitle'), description: t('profileUpdatedDesc') });
+      toast({ title: t('profileUpdatedTitle'), description: t(result.messageKey) });
       setIsEditDialogOpen(false);
     } else {
       toast({ title: t('auth.errorTitle'), description: t(result.messageKey), variant: 'destructive' });
@@ -63,7 +61,6 @@ export default function ProfilePage() {
   };
   
   if (isAuthLoading || !user) {
-    // Render a loading state while checking auth or redirecting
     return (
         <div className="flex items-center justify-center min-h-[calc(100vh-4rem)]">
             <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -115,7 +112,7 @@ export default function ProfilePage() {
                  <div className="space-y-2">
                     <Label htmlFor="edit-email">{t('email')}</Label>
                     <Input id="edit-email" type="email" {...form.register('email')} disabled />
-                    <p className="text-xs text-muted-foreground">Changing email is not supported in this demo.</p>
+                    <p className="text-xs text-muted-foreground">Changing email is not supported.</p>
                 </div>
                 <DialogFooter>
                     <DialogClose asChild>
